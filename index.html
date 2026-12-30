@@ -14,7 +14,8 @@
 <dialog id="set" aria-labelledby="seth"><div class="row"><h2 id="seth" class="sp" style="font-size:20px">Settings</h2><button id="setx" data-a="unset">Close</button></div>
 <div class="li"><span class="m">Sync</span><span id="sync" role="status">Connecting</span></div><div class="li"><span class="m">Appearance</span><button id="apl" data-a="ap" data-v="Light">Light</button><button id="apd" data-a="ap" data-v="Dark">Dark</button></div>
 <div class="li"><span class="m">Backup<small>Everything, as one JSON file</small></span><button id="bdl" data-a="backup">Download</button><button id="bup" data-a="pickfile">Restore</button><input type="file" id="bf" accept=".json,application/json" aria-label="Backup file" hidden></div>
-<div id="bask" hidden><p id="bmsg" role="alert" style="margin:12px 0 10px"></p><div class="row"><button class="go" id="bgo" data-a="restore">Restore for everyone</button><button id="bno" data-a="norestore">Cancel</button></div></div>
+<div class="li"><span class="m">Safety copies<small>Saved before every restore</small></span><button id="bsafe" data-a="safety">Show</button></div>
+<div id="bask" hidden><p id="bmsg" role="alert" style="margin:12px 0 8px"></p><div id="blist"></div><label class="fl" id="btype" hidden style="margin-bottom:10px"><span>This is a big change. Type RESTORE to allow it.</span><input id="bword" autocomplete="off" autocapitalize="characters"></label><div class="row"><button class="go" id="bgo" data-a="restore">Apply for everyone</button><button id="bno" data-a="norestore">Cancel</button></div></div>
 <p class="dim" style="margin:16px 0 8px">Move or bulk edit the checklist: copy it, change the text, paste it here and tap Replace.</p>
 <textarea id="box" rows="5" aria-label="Checklist text"></textarea>
 <div class="row" style="margin-top:8px"><button id="cp" data-a="copy">Copy checklist</button><button id="rp" data-a="replace">Replace</button></div></dialog>

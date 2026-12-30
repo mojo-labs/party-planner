@@ -1,34 +1,19 @@
 // GET  -> every edited record, as {id: {field: value}}
 // POST {id: {field: value}} -> merges those fields. Each field is its own hash
 // entry, so two people editing different fields never overwrite each other.
-const HASH = 'farmhouse:items';
-const KEYS = new Set(['kind', 'name', 'sec', 'who', 'note', 'ord', 'done', 'del', 'day', 'time', 'amt', 'by', 'seats', 'rsvp', 'adults', 'kids']);
+import { redis, guard, unpack, HASH } from './_store.js';
 
-async function redis(...cmd) {
-  const url = process.env.KV_REST_API_URL || process.env.UPSTASH_REDIS_REST_URL;
-  const token = process.env.KV_REST_API_TOKEN || process.env.UPSTASH_REDIS_REST_TOKEN;
-  const r = await fetch(url, { method: 'POST', headers: { Authorization: `Bearer ${token}` }, body: JSON.stringify(cmd) });
-  const j = await r.json();
-  if (!r.ok || j.error) throw new Error(j.error || `redis ${r.status}`);
-  return j.result;
-}
+const KEYS = new Set(['kind', 'name', 'sec', 'who', 'note', 'ord', 'done', 'del', 'day', 'time', 'amt', 'by', 'seats', 'rsvp', 'adults', 'kids']);
 
 const okValue = v =>
   typeof v === 'boolean' || Number.isFinite(v) || (typeof v === 'string' && v.length <= 500) ||
   (Array.isArray(v) && v.length <= 60 && v.every(x => typeof x === 'string' && x.length <= 60));
 
 export default async function handler(req, res) {
-  res.setHeader('Cache-Control', 'no-store');
-  if (process.env.PARTY_KEY && req.headers['x-party-key'] !== process.env.PARTY_KEY) return res.status(401).json({ error: 'invite link needed' });
-  if (!(process.env.KV_REST_API_URL || process.env.UPSTASH_REDIS_REST_URL)) return res.status(503).json({ error: 'storage not connected' });
+  if (guard(req, res)) return;
   try {
     if (req.method === 'GET') {
-      const flat = await redis('HGETALL', HASH), out = {};
-      for (let i = 0; i < flat.length; i += 2) {
-        const [id, key] = flat[i].split('|');
-        (out[id] ??= {})[key] = JSON.parse(flat[i + 1]);
-      }
-      return res.status(200).json(out);
+      return res.status(200).json(unpack(await redis('HGETALL', HASH)));
     }
     if (req.method === 'POST') {
       const body = req.body, args = [];

@@ -126,24 +126,67 @@ pick=[];
 const FIELDS=['kind','name','sec','who','note','ord','done','del','day','time','amt','by','seats','rsvp','adults','kids'];
 const everything=()=>{const o={};for(const id of new Set([...Object.keys(base),...Object.keys(rem),...Object.keys(pend)]))o[id]={...base[id],...rem[id],...pend[id]};return o};
 const count=o=>{const n={};for(const r of Object.values(o))if(r.name&&!r.del){const k=r.kind||'item';n[k]=(n[k]||0)+1}return[pl(n.item||0,'item'),pl(n.per||0,'guest'),pl(n.exp||0,'expense')].join(', ')};
-const okVal=v=>typeof v==='boolean'||Number.isFinite(v)||(typeof v==='string'&&v.length<=500)||(Array.isArray(v)&&v.length<=60&&v.every(x=>typeof x==='string'&&x.length<=60));
+const isStr=(v,n=500)=>typeof v==='string'&&v.length<=n,isNum=v=>v===''||(isStr(v,12)&&/^\d+(\.\d{1,2})?$/.test(v));
+const RULE={kind:v=>['ev','exp','bud','info','per','sec','car','room','song','memo'].includes(v)||v==='',name:v=>isStr(v,120),sec:v=>isStr(v,60),who:v=>Array.isArray(v)&&v.length<=60&&v.every(x=>isStr(x,60)&&x.trim()),note:v=>isStr(v),ord:v=>Number.isFinite(v),done:v=>typeof v==='boolean',del:v=>typeof v==='boolean',day:v=>['31','1'].includes(v),time:v=>v===''||/^([01]\d|2[0-3]):[0-5]\d$/.test(v),amt:isNum,by:v=>isStr(v,60),seats:isNum,rsvp:v=>['','yes','no'].includes(v),adults:isNum,kids:isNum};
+const EMPTY=k=>k==='who'?[]:k==='done'||k==='del'?false:k==='ord'?999:'';
+const val=(r,k)=>r?.[k]??EMPTY(k),same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+// Short fingerprint of one record. Missing and deleted records both count as ''.
+const mark=r=>{if(!r||r.del||!r.name)return'';let h=5381,g=52711;for(const c of JSON.stringify(FIELDS.map(k=>val(r,k)))){const x=c.charCodeAt();h=(h*33^x)>>>0;g=(g*31^x)>>>0}return h.toString(36)+g.toString(36)};
+const label=(id,r)=>(r?.name||id);
 function readBackup(t){let d;try{d=JSON.parse(t)}catch{throw'This is not a JSON file.'}
- if(d?.app!=='party-planner'||!d.items||typeof d.items!=='object'||Array.isArray(d.items))throw'This is not a backup from this app.';
- const ids=Object.keys(d.items);if(!ids.length||ids.length>3000)throw'This backup is empty or too large.';
- for(const id of ids){const r=d.items[id];if(!/^[a-z][a-z0-9-]{0,59}$/.test(id)||id==='constructor'||!r||typeof r!=='object'||!Object.entries(r).every(([k,v])=>FIELDS.includes(k)&&okVal(v)))throw'This backup is damaged. Nothing was changed.'}
+ const obj=x=>x&&typeof x==='object'&&!Array.isArray(x);
+ // Update files carry their own type so app versions without the merge guard refuse them
+ if(!['party-planner','party-planner-update'].includes(d?.app)||!obj(d.items)||(d.app==='party-planner-update')!==(d.basedOn!==undefined))throw'This is not a backup from this app.';
+ if(d.version!==1)throw'This backup is from a different version of the app.';
+ checkItems(d.items);
+ if(d.basedOn!==undefined&&(!obj(d.basedOn)||!Object.values(d.basedOn).every(x=>isStr(x,40))))throw'This update file is damaged. Nothing was changed.';
  return d}
-// Only the fields that differ, so restoring touches as little as possible
-function backupDiff(want){const now=everything(),ch={},empty=k=>k==='who'?[]:k==='done'||k==='del'?false:k==='ord'?999:'';
- for(const id of new Set([...Object.keys(now),...Object.keys(want)])){if(!want[id]){if(!now[id].del)ch[id]={del:true};continue}
-  for(const k of FIELDS){const a=now[id]?.[k]??empty(k),b=want[id][k]??empty(k);if(JSON.stringify(a)!==JSON.stringify(b))(ch[id]??={})[k]=b}}
- return ch}
+function checkItems(I){const ids=Object.keys(I),bad=m=>{throw m+' Nothing was changed.'};
+ if(!ids.length||ids.length>3000)bad('This backup is empty or too large.');
+ for(const id of ids){const r=I[id];if(!/^[a-z][a-z0-9-]{0,59}$/.test(id)||id==='constructor'||!r||typeof r!=='object'||Array.isArray(r))bad('This backup is damaged.');
+  for(const[k,v]of Object.entries(r))if(!FIELDS.includes(k)||!RULE[k](v))bad(`"${String(label(id,r)).slice(0,60)}" has an invalid ${k.slice(0,20)}.`);
+  if(r.del)continue;if(!r.name?.trim())bad(`Record ${id} has no name.`);
+  if(!r.kind){const s=I[r.sec];if(!s||s.kind!=='sec'||s.del)bad(`"${r.name}" belongs to a section that is not in the file.`)}
+  if(base[id]&&(base[id].kind||'')!==(r.kind||''))bad(`"${r.name}" has the wrong type.`)}
+ const gone=Object.keys(base).filter(id=>!I[id]);if(gone.length)bad(`This file is incomplete: ${pl(gone.length,'original record')} missing.`)}
+// What would be written. A plain backup puts everything back to the file's state.
+// An update file (basedOn) applies only its own edits, and skips any record that
+// someone has changed since the file was made.
+function planRestore(d){const now=everything(),ch={},skip=[],B=d.basedOn;
+ for(const id of new Set([...Object.keys(now),...Object.keys(d.items)])){const a=now[id],b=d.items[id],live=mark(a),want=mark(b);if(live===want)continue;
+  if(B){const from=B[id]||'';if(want===from)continue;if(live!==from){skip.push(label(id,b?.name?b:a));continue}}
+  if(!want){ch[id]={del:true};continue}
+  const f={};for(const k of FIELDS)if(!same(val(a,k),val(b,k)))f[k]=val(b,k);ch[id]=f}
+ return{ch,skip,now}}
+function describe({ch,now}){const add=[],gone=[],mod=[],untick=[],show=v=>Array.isArray(v)?v.join(', ')||'nobody':v===''?'empty':String(v);
+ for(const id in ch){const a=now[id],f=ch[id],had=!!mark(a);if(f.del)gone.push(label(id,a));else if(!had)add.push(f.name||label(id,a));
+  else{if(a.done&&f.done===false)untick.push(a.name);const t=Object.entries(f).filter(([k])=>k!=='ord').map(([k,v])=>k==='done'?(v?'ticked':'unticked'):`${({who:'owner',amt:'amount',sec:'section'})[k]||k} ${show(k==='sec'?(now[a.sec]?.name||a.sec):val(a,k))} → ${show(k==='sec'?(now[v]?.name||v):v)}`);mod.push(a.name+': '+(t.join('; ')||'order'))}}
+ return{add,gone,mod,untick}}
 let toRestore=null;
-const ask=m=>{$('bask').hidden=!m;$('bmsg').textContent=m||'';$('bgo').hidden=!toRestore;$('bno').textContent=toRestore?'Cancel':'OK'};
+const ask=m=>{$('bask').hidden=!m;$('bmsg').textContent=m||'';$('blist').innerHTML='';$('btype').hidden=true;$('bword').value='';$('bgo').hidden=!toRestore;$('bgo').disabled=false;$('bno').textContent=toRestore?'Cancel':'OK'};
+function review(d){const p=planRestore(d),n=Object.keys(p.ch).length,at=new Date(d.savedAt),when=isNaN(at)?'':' from '+at.toLocaleString([],{day:'numeric',month:'short',hour:'numeric',minute:'2-digit'});toRestore=null;
+ const x=describe(p),big=x.gone.length>10||x.untick.length>10,sec=(t,l)=>l.length?`<h3>${t} (${l.length})</h3><ul>${l.map(v=>`<li>${esc(v)}</li>`).join('')}</ul>`:'';
+ if(!n){ask(p.skip.length?'Nothing applied: these records were changed in the app after this file was made.':'This file matches what is already in the app.')}
+ else{toRestore={d,seen:JSON.stringify(p.ch),big};ask(`File checks passed. ${d.basedOn?'Update':'Backup'}${when}: ${pl(n,'record')} will change${d.basedOn?'. Everything else stays as it is.':`, so the app goes back to ${count(d.items)}.`}`);$('btype').hidden=!big;$('bgo').disabled=big}
+ $('blist').innerHTML=sec('Will be removed',x.gone)+sec('Will be unticked',x.untick)+sec('Changed',x.mod)+sec('Added',x.add)+sec('Skipped, edited since the file was made',p.skip)}
+$('bword').addEventListener('input',e=>$('bgo').disabled=e.target.value.trim().toUpperCase()!=='RESTORE');
 $('bf').addEventListener('change',async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;toRestore=null;
- try{if(f.size>3e6)throw'This file is too large to be a backup.';const d=readBackup(await f.text()),n=Object.keys(backupDiff(d.items)).length;
-  if(!n)return ask('This backup matches what is already in the app.');
-  toRestore=d.items;const at=new Date(d.savedAt);ask(`Backup${isNaN(at)?'':' from '+at.toLocaleString([],{day:'numeric',month:'short',hour:'numeric',minute:'2-digit'})}: ${count(d.items)}. ${pl(n,'record')} will change, and anything added since will be removed, for everyone.`)}
- catch(x){ask(typeof x==='string'?x:'Could not read this file.')}});
+ try{if(f.size>3e6)throw'This file is too large to be a backup.';review(readBackup(await f.text()))}
+ catch(x){toRestore=null;ask(typeof x==='string'?x:'Could not read this file.')}});
+// Copy the live data on the server, write, then read it back and compare
+async function applyRestore(){const t=toRestore;if(!t)return;$('bgo').disabled=true;
+ const stop=m=>{toRestore=null;ask(m)};
+ if(busy||Object.keys(pend).length){$('bgo').disabled=false;return toast('Still saving. Try again in a moment.')}
+ try{const live=await api();rem=live;draw()}catch{return stop('Could not read the live data, so nothing was changed.')}
+ const p=planRestore(t.d);if(JSON.stringify(p.ch)!==t.seen){review(t.d);return toast('Someone just made a change. Check the list again.')}
+ try{const s=await api({},'safety');if(!s.ok)throw 0}catch{return stop('Could not save a safety copy first, so nothing was changed.')}
+ toRestore=null;ask('');$('set').close();ui.me='';patch(p.ch,'Restored. Checking…',30000);
+ for(let i=0;i<20&&(busy||Object.keys(pend).length);i++)await new Promise(r=>setTimeout(r,500));
+ try{const live=await api(),miss=Object.entries(p.ch).filter(([id,f])=>Object.entries(f).some(([k,v])=>!same(live[id]?.[k],v))).length;$('tt').textContent=miss?`${pl(miss,'record')} not saved yet. Still trying.`:`Restored and checked: ${pl(Object.keys(p.ch).length,'record')}`}catch{$('tt').textContent='Restored here. Will sync when online.'}}
+async function showSafety(){toRestore=null;try{const l=await api(null,'safety');if(!l.length)return ask('No safety copies yet. One is saved before every restore.');ask('Pick a copy to review. Nothing changes until you confirm.');
+  $('blist').innerHTML=l.map((c,i)=>`<button id="sc-${i}" data-a="usecopy" data-i="${i}">${esc(new Date(c.at).toLocaleString([],{day:'numeric',month:'short',hour:'numeric',minute:'2-digit',second:'2-digit'}))}</button>`).join('');showSafety.l=l}
+ catch{ask('Could not load the safety copies.')}}
+function useCopy(i){const c=showSafety.l[i],items={};for(const id of new Set([...Object.keys(base),...Object.keys(c.items)]))items[id]={...base[id],...c.items[id]};try{checkItems(items);review({savedAt:c.at,items})}catch(x){toRestore=null;ask(typeof x==='string'?x:'Could not read this copy.')}}
 const get=id=>{const o={...base[id],...rem[id],...pend[id],id};return o.name&&!o.del?o:null};
 const chips=()=>{const e=$('fw');if(e)e.innerHTML=[...new Set([...M.people,...(cur.k==='item'?GROUPS:[]),...pick])].map((p,i)=>`<button type="button" id="w-${i}" data-a="pick" data-v="${esc(p)}" aria-pressed="${pick.includes(p)}">${esc(p)}</button>`).join('')};
 function open(c,d){const o=c.id?get(c.id):{};if(!o)return;const k=c.k||o.kind||'item';cur={...c,k};const f=S[k].slice(1);pick=[...(d?.pick||o.who||[])];
@@ -180,7 +223,7 @@ gdeal(){const p=gp(),R=[...Array(G.maf).fill('Mafia'),...(G.doc?['Doctor']:[]),.
 backup(){if(!ready)return toast('Not synced yet. Try again once the strip is green.');const n=new Date(),p=x=>String(x).padStart(2,'0'),a=document.createElement('a');
  a.href=URL.createObjectURL(new Blob([JSON.stringify({app:'party-planner',version:1,savedAt:n.toISOString(),items:everything()},null,1)],{type:'application/json'}));a.download=`farmhouse-backup-${n.getFullYear()}-${p(n.getMonth()+1)}-${p(n.getDate())}-${p(n.getHours())}${p(n.getMinutes())}.json`;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60000);toast('Backup downloaded')},
 pickfile(){if(!ready)return toast('Not synced yet. Try again once the strip is green.');toRestore=null;ask('');$('bf').click()},norestore(){toRestore=null;ask('')},
-restore(){if(!toRestore)return;const ch=backupDiff(toRestore);toRestore=null;ask('');$('set').close();if(ui.me)ui.me='';Object.keys(ch).length?patch(ch,'Backup restored',30000):toast('Nothing to change')},
+restore(){applyRestore()},safety(){showSafety()},usecopy(d){useCopy(+d.i)},
 copy(){const t=M.secs.map(s=>'# '+s.name+'\n'+s.items.map(i=>`[${i.done?'x':' '}] ${i.name} | ${i.note.replace(/\s*\n\s*/g,' ')} | ${i.who.join(', ')}`).join('\n')).join('\n\n');$('box').value=t;copyText(t)},
 replace(){const ch={},used=new Set();let sec=null,n=0,bad=0;
  for(const x of $('box').value.split('\n').map(x=>x.trim()).filter(Boolean)){if(x[0]==='#'){const name=x.slice(1).trim();sec=M.secs.find(s=>s.name===name&&!used.has(s.id))?.id;if(!sec){sec=nid();ch[sec]={kind:'sec',name}}ch[sec]={...ch[sec],ord:n++};used.add(sec);continue}
@@ -195,8 +238,8 @@ draw();
 // Shared storage: send our edits, then poll for everyone else's
 let gen=0,last='';
 const key=(()=>{try{const u=new URL(location),k=u.searchParams.get('k');if(k){localStorage.setItem('fh-key',k);u.searchParams.delete('k');history.replaceState(null,'',u)}return localStorage.getItem('fh-key')||''}catch{return new URLSearchParams(location.search).get('k')||''}})();
-async function api(body){
- const r=await fetch('/api/items',{method:body?'POST':'GET',cache:'no-store',headers:{'x-party-key':key,...(body&&{'content-type':'application/json'})},body:body&&JSON.stringify(body),signal:AbortSignal.timeout(10000)});
+async function api(body,path='items'){
+ const r=await fetch('/api/'+path,{method:body?'POST':'GET',cache:'no-store',headers:{'x-party-key':key,...(body&&{'content-type':'application/json'})},body:body&&JSON.stringify(body),signal:AbortSignal.timeout(10000)});
  if(!r.ok)throw Object.assign(new Error('api '+r.status),{status:r.status});return r.json()}
 const why=e=>sync(e.status===401?'Open the invite link':e.status===503?'Storage not connected':e.status===400?'Edit rejected':'Offline, will retry');
 async function flush(){
