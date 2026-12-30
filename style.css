@@ -50,7 +50,7 @@ dialog::backdrop{opacity:0;transition:opacity .2s,overlay .22s allow-discrete,di
 .deal{padding:22px 0}.deal p{margin:6px 0 20px}
 dialog{border:1px solid var(--line);padding:20px;background:var(--bg);color:var(--ink);width:min(520px,100%);max-width:100%;border-radius:16px}dialog::backdrop{background:#0007}
 @media(max-width:600px){dialog{margin:auto 0 0;border-radius:16px 16px 0 0;max-height:92%}}
-form{display:grid;gap:14px;margin-top:14px}.fl{display:grid;gap:6px}.fl>span{font-size:14px;color:var(--dim)}.fl .row{gap:6px}.fl .row button{padding:6px 13px}
+form{display:grid;gap:10px;margin-top:8px}.fl{display:grid;gap:6px}.fl>span{font-size:14px;color:var(--dim)}.fl .row{gap:6px}.fl .row button{padding:6px 13px}
 #toast{border:0;width:auto;height:max-content;position:fixed;top:auto;left:20px;right:20px;bottom:74px;max-width:400px;margin:auto;display:flex;justify-content:space-between;align-items:center;background:var(--ink);color:var(--bg);border-radius:10px;padding:3px 6px 3px 16px;min-height:50px}#toast button{background:none;border:0;color:inherit}
 #blist{max-height:34vh;overflow:auto;margin-bottom:10px;font-size:14px}#blist h3{font-size:14px;margin:8px 0 2px}#blist ul{margin:0;padding-left:18px;color:var(--dim)}#blist button{margin:0 6px 6px 0}
 .gal{padding-bottom:10px}.gal button{width:104px;height:76px;padding:0;border-radius:12px;overflow:hidden;background:var(--soft)}.gal img{width:100%;height:100%;object-fit:cover;display:block}img[data-ph]:not([src]){visibility:hidden}
@@ -59,3 +59,16 @@ form{display:grid;gap:14px;margin-top:14px}.fl{display:grid;gap:6px}.fl>span{fon
 /* Loading placeholders */
 .sk{display:block;max-width:100%;border-radius:6px;background:linear-gradient(100deg,var(--soft) 35%,var(--line) 50%,var(--soft) 65%) 100% 0/300% 100%;animation:sweep 1.3s linear infinite,pulse 1.3s ease-in-out infinite}.li>.sk{flex:none}
 @keyframes sweep{to{background-position:0 0}}@keyframes pulse{50%{opacity:.62}}
+/* Bottom sheets: heading and Save stay put, only the fields scroll */
+dialog{overflow:auto;overscroll-behavior:contain;padding:0 16px 16px}
+@media(max-width:600px){dialog{max-height:94%;max-height:94dvh}}
+dialog>.row:first-child{position:sticky;top:0;z-index:2;background:var(--bg);padding:12px 0 8px;flex-wrap:nowrap}
+#dlg{padding:0;overflow:hidden}#dlg[open]{display:flex;flex-direction:column}#dlg>.row{padding:12px 16px 4px;flex:none}#dt{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#form{flex:1 1 auto;min-height:0;overflow:auto;overscroll-behavior:contain;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px 10px;margin:0;padding:4px 16px 0;align-content:start}
+#form[data-k=per]{grid-template-columns:minmax(0,1.7fr) minmax(0,1fr) minmax(0,1fr)}
+#form .wide{grid-column:1/-1}#form .fl{gap:4px;align-content:start}#form .fl>span{font-size:13px}#form input,#form select,#form textarea{min-height:44px;padding:8px 11px}#form textarea{field-sizing:content;max-height:30vh;resize:none}
+#fw{gap:5px!important}#fw button{min-height:34px;padding:4px 9px;font-size:13.5px;border-radius:9px;line-height:1.2}#fw button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.foot{position:sticky;bottom:0;background:var(--bg);flex-wrap:nowrap!important;padding:8px 0 calc(12px + env(safe-area-inset-bottom,0px));margin-top:2px}.ib2{width:46px;padding:0;flex:none;font-size:17px}.duo{flex-wrap:nowrap!important}.duo button{flex:1}
+#fdel{--r:#d3372c;color:var(--r);border-color:transparent;background:none;padding:0 10px;display:flex;align-items:center;gap:7px;flex:none;font-size:14px;font-weight:600}[data-ap=Dark] #fdel{--r:#ff7b70}
+#fdel.arm{background:#d3372c;color:#fff;animation:nudge .3s ease-out}@keyframes nudge{25%{translate:-4px}60%{translate:4px}}
+#rsec button,#rby button,#rst button{min-height:38px;padding:5px 11px;font-size:14px}
