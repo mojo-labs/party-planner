@@ -1,0 +1,19 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Farmhouse party</title>
+<meta name="robots" content="noindex"><meta name="description" content="Checklist, guests, venue, expenses and timeline for the 31st."><meta property="og:title" content="Farmhouse 31st"><meta property="og:description" content="Checklist, guests, venue, expenses and timeline."><meta name="theme-color" content="#ffffff"><meta name="mobile-web-app-capable" content="yes"><link rel="manifest" href="/manifest.webmanifest"><link rel="icon" href="/icon.svg">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="/style.css">
+</head><body>
+<div id="app">
+<main id="view"></main></div>
+<nav id="nav" aria-label="Main"></nav>
+<dialog id="dlg" aria-labelledby="dt"><div class="row"><h2 id="dt" class="sp" style="font-size:20px"></h2><button id="dc" data-a="close">Cancel</button></div><form id="form" autocomplete="off"></form></dialog>
+<dialog id="set" aria-labelledby="seth"><div class="row"><h2 id="seth" class="sp" style="font-size:20px">Settings</h2><button id="setx" data-a="unset">Close</button></div>
+<div class="li"><span class="m">Sync</span><span id="sync" role="status">Connecting</span></div><div class="li"><span class="m">Appearance</span><button id="apl" data-a="ap" data-v="Light">Light</button><button id="apd" data-a="ap" data-v="Dark">Dark</button></div>
+<p class="dim" style="margin:16px 0 8px">Move or bulk edit the checklist: copy it, change the text, paste it here and tap Replace.</p>
+<textarea id="box" rows="5" aria-label="Checklist text"></textarea>
+<div class="row" style="margin-top:8px"><button id="cp" data-a="copy">Copy checklist</button><button id="rp" data-a="replace">Replace</button></div></dialog>
+<div id="toast" role="status" popover="manual" hidden><span id="tt"></span><button id="undo" data-a="undo">Undo</button></div>
+<script src="/app.js"></script></body></html>

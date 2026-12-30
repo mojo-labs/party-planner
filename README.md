@@ -1,1 +1,9 @@
-# party-planner
+# Farmhouse party
+
+Static page plus one function (`api/items.js`) that stores edits in Redis. No build step, no dependencies.
+
+1. On vercel.com choose Add New > Project, import this repo and press Deploy (accept the defaults).
+2. In the Vercel dashboard, open the project, go to Storage, create an Upstash Redis database (free plan) and connect it to this project.
+3. In Deployments, redeploy the latest one so the site picks up the storage keys. After this, every push to `main` deploys by itself.
+
+Optional: add an environment variable `PARTY_KEY` with any random text, redeploy, and share `https://your-site.vercel.app/?k=THAT_TEXT`. Without it, anyone who has the address can read and edit everything.
