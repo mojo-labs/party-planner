@@ -106,7 +106,8 @@ window.makeReport = async function (sections, meta) {
   // First page: title, then a card per feature, like the app's home screen
   doc.setProperties({ title: meta.title, creator: 'Farmhouse party planner' });
   doc.setFillColor(...GREEN); doc.roundedRect(-2, 15, 4, 15, 1.6, 1.6, 'F');
-  put(clean(meta.title), M, 19.5, 24, true); put(clean(meta.sub), M, 28, 11, false, DIM);
+  font(24, true); const ts = Math.min(24, 24 * CW / doc.getTextWidth(clean(meta.title) || '-'));
+  put(clean(meta.title), M, 19.5, ts, true); put(clean(meta.sub), M, 28, 11, false, DIM);
   y = 37;
   if (meta.cards.length > 1) {
     grid(meta.cards, 4, 17, (c, x, top, w) => {
