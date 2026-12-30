@@ -21,3 +21,7 @@ Settings > PDF report. Drawn in the browser by `report.js` with jsPDF and the In
 ## Venue photos
 
 Shrunk to JPEG on the phone, then stored in Redis by `api/photo.js` (60 max). Captions and order are normal records, so the JSON backup holds those but not the images themselves.
+
+## Offline
+
+`sw.js` lets the app open with no signal. The last synced data is kept on each phone and shown when the database can't be reached; edits made meanwhile sync later.

@@ -17,6 +17,8 @@ const PLAN=[
 ['music','Music and party setup',[['Bluetooth speakers'],['Karaoke setup'],['Guitar','Sanket,Ankit,Rahul']]]];
 const GROUPS=['Everyone','All girls','All boys','Whoever has one','Cook at farm'];
 
+// shown: false until the shared data (or, offline, this phone's last copy) is in
+let shown=false;
 let rem={},pend={},db=null,ready=false,busy=false,ui={f:'all',me:'',q:'',ap:'Light'},cur=null,pick=[],page=0,undo=null,tm;
 const ls=(k,v)=>{try{if(v===undefined)return JSON.parse(localStorage.getItem(k));localStorage.setItem(k,JSON.stringify(v))}catch{return null}};
 pend=ls('fh-pend')||{};Object.assign(ui,ls('fh-ui4')||{},{q:''});
@@ -133,13 +135,26 @@ $('pvs').addEventListener('scroll',()=>{const s=$('pvs'),i=Math.round(s.scrollLe
 $('pv').addEventListener('keydown',e=>{const d={ArrowLeft:-1,ArrowRight:1}[e.key];if(d&&M.photo[pvi+d]){e.preventDefault();pvGo(pvi+d)}});
 const tickCd=()=>{if($('hc'))$('hc').textContent=hero();if($('cn'))$('cn').innerHTML=NY<=Date.now()?'<b>Happy new year</b>':left().map((v,i)=>`<span><b>${String(v).padStart(2,'0')}</b><small class="dim">${['days','hours','min','sec'][i]}</small></span>`).join('')};
 setInterval(tickCd,1000);
+// Loading placeholders, shaped like the page they stand in for
+const sk=(w,h,x='')=>`<i class="sk" style="width:${w};height:${h}px;${x}"></i>`,skRows=(n,r)=>Array.from({length:n},(_,i)=>`<div class="li">${r?sk('22px',22,'border-radius:50%'):''}<span class="m">${sk([52,38,61,45,34][i%5]+'%',13)}</span>${sk('54px',11)}</div>`).join('');
+const skHd=(t,b)=>`<div class="hd"><div>${t?`<h1>${t}</h1>`:sk('170px',19,'margin-bottom:9px')}${sk(t?'96px':'230px',11,'margin-top:4px')}</div>${b?sk('94px',44,'border-radius:10px'):''}</div>`;
+const skeleton=v=>{const t=NAV.find(n=>n[0]===v)[1],ph=Object.values(ls('fh-cache')||{}).filter(r=>r.kind==='photo'&&!r.del).length;
+ if(v==='home')return skHd('')+(ph?`<div class="scroll gal">${sk('104px',76,'border-radius:12px;flex:none').repeat(Math.min(ph,4))}</div>`:'')+`<div class="menu">${`<a>${sk('20px',20,'grid-row:span 2')}${sk('64%',12)}${sk('80%',10,'margin-top:7px')}</a>`.repeat(8)}</div><div class="sh">${sk('110px',14,'margin:14px 0')}</div>${skRows(6,1)}`;
+ return skHd(t,v!=='games')+(v==='checklist'?sk('100%',46,'border-radius:12px')+`<div class="scroll" style="margin-top:10px">${sk('84px',44,'border-radius:10px;flex:none').repeat(5)}</div><div class="sh">${sk('130px',14,'margin:14px 0')}</div>`:'')+skRows(9,v==='checklist'||v==='songs')};
 let was='',seen=null;
 const play=(e,c)=>{if(!e)return;e.classList.remove(c);void e.offsetWidth;e.classList.add(c);e.addEventListener('animationend',()=>e.classList.remove(c),{once:true})};
-function draw(){M=model();if(ui.me&&!M.people.includes(ui.me))ui.me='';const v=here(),ae=document.activeElement,foc=ae?.id,sel=foc==='q'?ae.selectionStart:null,sx=document.querySelector('.scroll')?.scrollLeft||0;
+function draw(){M=model();if(!shown)return drawLoading();if(ui.me&&!M.people.includes(ui.me))ui.me='';const v=here(),ae=document.activeElement,foc=ae?.id,sel=foc==='q'?ae.selectionStart:null,sx=document.querySelector('.scroll')?.scrollLeft||0;
  document.documentElement.dataset.ap=ui.ap;document.title=$('htv').textContent=home();for(const k of['Light','Dark'])$(k==='Light'?'apl':'apd').setAttribute('aria-pressed',ui.ap===k);
  for(const[k]of NAV)k===v?$('n-'+k).setAttribute('aria-current','page'):$('n-'+k).removeAttribute('aria-current');
  $('view').innerHTML=V[v]();hydrate($('view'));tickCd();const sc=document.querySelector('.scroll');if(sc)sc.scrollLeft=sx;const ids=new Set([...document.querySelectorAll('#view [id^=e-]')].map(e=>e.id));if(v!==was){scrollTo(0,0);was=v;play($('view'),'enter')}else if(seen&&ids.size-seen.size===1)for(const i of ids)if(!seen.has(i))play($(i).closest('.li'),'new');seen=ids;
  if(foc&&document.activeElement?.id!==foc){const e=$(foc);e?.focus({preventScroll:true});if(sel!=null&&e)e.setSelectionRange(sel,sel)}ls('fh-ui4',{...ui,q:''})}
+function drawLoading(){const v=here();document.documentElement.dataset.ap=ui.ap;for(const k of['Light','Dark'])$(k==='Light'?'apl':'apd').setAttribute('aria-pressed',ui.ap===k);
+ for(const[k]of NAV)k===v?$('n-'+k).setAttribute('aria-current','page'):$('n-'+k).removeAttribute('aria-current');
+ $('htv').textContent='Loading';$('view').setAttribute('aria-busy','true');$('view').innerHTML=v==='countdown'?V[v]():skeleton(v);tickCd()}
+// First real data is in: swap the placeholders for the page
+function reveal(){if(shown)return;shown=true;$('view').removeAttribute('aria-busy');was=here();draw();play($('view'),'soft')}
+// No connection: use the copy this phone saved the last time it synced
+function useSaved(){if(shown)return;rem=ls('fh-cache')||{};reveal()}
 addEventListener('hashchange',draw);
 
 // Editor: one sheet for every kind of record
@@ -283,14 +298,14 @@ waexp(){const{tot,pay}=money();copyText(`*${home()} expenses: ${aed(tot)}*\n\n`+
 gpl(d){const x=G.pl||[];G.pl=x.includes(d.v)?x.filter(p=>p!==d.v):[...x,d.v];G.out=null;draw()},gs(d){G[d.k]=Math.max(d.k==='maf'?1:2,Math.min(6,G[d.k]+ +d.v));if(d.k==='teams')G.out=null;draw()},gt(d){G[d.k]=!G[d.k];draw()},
 gsplit(){G.out=Array.from({length:G.teams},()=>[]);shuf(gp()).forEach((p,i)=>G.out[i%G.teams].push(p));draw()},
 gdeal(){const p=gp(),R=[...Array(G.maf).fill('Mafia'),...(G.doc?['Doctor']:[]),...(G.det?['Detective']:[])];while(R.length<p.length)R.push('Villager');const q=shuf(R);G.deck=p.map((x,i)=>[x,q[i]]);G.at=0;G.show=false;G.mode='deal';draw()},gshow(){G.show=true;draw()},gnext(){G.show=false;G.at++;draw()},gend(){G.mode='';G.deck=[];draw()},
-hometitle(){$('set').close();open(cur0=M.conf.length?{id:'conf-title'}:{k:'conf',name:TITLE});$('f-name').focus();$('f-name').select()},addphoto(){$('phf').click()},pview(d){pvOpen(+d.i)},pvclose(){$('pv').close()},pvedit(){const p=M.photo[pvi];$('pv').close();if(p)open(cur0={id:p.id})},
+hometitle(){if(!shown)return toast('Still loading');$('set').close();open(cur0=M.conf.length?{id:'conf-title'}:{k:'conf',name:TITLE});$('f-name').focus();$('f-name').select()},addphoto(){$('phf').click()},pview(d){pvOpen(+d.i)},pvclose(){$('pv').close()},pvedit(){const p=M.photo[pvi];$('pv').close();if(p)open(cur0={id:p.id})},
 report(){if(!ready)return toast('Not synced yet. Try again once the strip is green.');const o=ls('fh-rep');rp={sec:REP.map(r=>r[0]),by:'section',st:'all',...(Array.isArray(o?.sec)?o:{}),who:''};$('set').close();$('rep').showModal();drawRep()},unreport(){$('rep').close()},repsec(d){rp.sec=rp.sec.includes(d.v)?rp.sec.filter(x=>x!==d.v):[...rp.sec,d.v];drawRep()},repby(d){rp.by=d.v;drawRep()},repst(d){rp.st=d.v;drawRep()},makepdf(){makePdf()},
 backup(){if(!ready)return toast('Not synced yet. Try again once the strip is green.');const n=new Date(),p=x=>String(x).padStart(2,'0'),a=document.createElement('a');
  a.href=URL.createObjectURL(new Blob([JSON.stringify({app:'party-planner',version:1,savedAt:n.toISOString(),items:everything()},null,1)],{type:'application/json'}));a.download=`farmhouse-backup-${n.getFullYear()}-${p(n.getMonth()+1)}-${p(n.getDate())}-${p(n.getHours())}${p(n.getMinutes())}.json`;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60000);toast('Backup downloaded')},
 pickfile(){if(!ready)return toast('Not synced yet. Try again once the strip is green.');toRestore=null;ask('');$('bf').click()},norestore(){toRestore=null;ask('')},
 restore(){applyRestore()},safety(){showSafety()},usecopy(d){useCopy(+d.i)},
-copy(){const t=M.secs.map(s=>'# '+s.name+'\n'+s.items.map(i=>`[${i.done?'x':' '}] ${i.name} | ${i.note.replace(/\s*\n\s*/g,' ')} | ${i.who.join(', ')}`).join('\n')).join('\n\n');$('box').value=t;copyText(t)},
-replace(){const ch={},used=new Set();let sec=null,n=0,bad=0;
+copy(){if(!shown)return toast('Still loading');const t=M.secs.map(s=>'# '+s.name+'\n'+s.items.map(i=>`[${i.done?'x':' '}] ${i.name} | ${i.note.replace(/\s*\n\s*/g,' ')} | ${i.who.join(', ')}`).join('\n')).join('\n\n');$('box').value=t;copyText(t)},
+replace(){if(!shown)return toast('Still loading');const ch={},used=new Set();let sec=null,n=0,bad=0;
  for(const x of $('box').value.split('\n').map(x=>x.trim()).filter(Boolean)){if(x[0]==='#'){const name=x.slice(1).trim();sec=M.secs.find(s=>s.name===name&&!used.has(s.id))?.id;if(!sec){sec=nid();ch[sec]={kind:'sec',name}}ch[sec]={...ch[sec],ord:n++};used.add(sec);continue}
   const m=x.match(/^\[([ xX]?)\]\s*(.+)$/);if(!m||!sec){bad++;continue}const[name,note='',who='']=m[2].split('|').map(y=>y.trim());if(!name){bad++;continue}
   const id=M.all.find(i=>i.name===name&&i.sec===sec&&!used.has(i.id))?.id||nid();used.add(id);ch[id]={sec,name,note,who:sw(who),done:/x/i.test(m[1]),ord:n++}}
@@ -319,8 +334,8 @@ async function flush(){
 let polling=false;
 async function poll(){
  if(polling||busy||document.hidden)return;polling=true;const g=gen;
- try{const d=await api(),t=JSON.stringify(d);if(!busy&&g===gen){ready=true;if(t!==last){const news=last!=='';last=t;rem=d;draw();if(news)play($('svd'),'ping')}if(Object.keys(pend).length)flush();else sync('Synced')}}
- catch(e){why(e)}
+ try{const d=await api(),t=JSON.stringify(d);if(!busy&&g===gen){ready=true;if(t!==last){const news=last!=='';last=t;rem=d;ls('fh-cache',d);shown?draw():reveal();if(news)play($('svd'),'ping')}if(Object.keys(pend).length)flush();else sync('Synced')}}
+ catch(e){why(e);useSaved()}
  polling=false}
-db=true;poll();setInterval(poll,3000);document.addEventListener('visibilitychange',poll);addEventListener('online',poll);
+db=true;if(navigator.onLine===false){useSaved();sync('Offline, will retry')}else setTimeout(()=>{if(!shown&&ls('fh-cache'))useSaved()},5000);poll();if('serviceWorker'in navigator)navigator.serviceWorker.register('/sw.js').catch(()=>{});setInterval(poll,3000);document.addEventListener('visibilitychange',poll);addEventListener('online',poll);
 }
