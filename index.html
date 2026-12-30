@@ -13,11 +13,18 @@
 <dialog id="dlg" aria-labelledby="dt"><div class="row"><h2 id="dt" class="sp" style="font-size:20px"></h2><button id="dc" data-a="close">Cancel</button></div><form id="form" autocomplete="off"></form></dialog>
 <dialog id="set" aria-labelledby="seth"><div class="row"><h2 id="seth" class="sp" style="font-size:20px">Settings</h2><button id="setx" data-a="unset">Close</button></div>
 <div class="li"><span class="m">Sync</span><span id="sync" role="status">Connecting</span></div><div class="li"><span class="m">Appearance</span><button id="apl" data-a="ap" data-v="Light">Light</button><button id="apd" data-a="ap" data-v="Dark">Dark</button></div>
+<div class="li"><span class="m">PDF report<small>Choose what goes in it</small></span><button id="rpo" data-a="report">Export</button></div>
 <div class="li"><span class="m">Backup<small>Everything, as one JSON file</small></span><button id="bdl" data-a="backup">Download</button><button id="bup" data-a="pickfile">Restore</button><input type="file" id="bf" accept=".json,application/json" aria-label="Backup file" hidden></div>
 <div class="li"><span class="m">Safety copies<small>Saved before every restore</small></span><button id="bsafe" data-a="safety">Show</button></div>
 <div id="bask" hidden><p id="bmsg" role="alert" style="margin:12px 0 8px"></p><div id="blist"></div><label class="fl" id="btype" hidden style="margin-bottom:10px"><span>This is a big change. Type RESTORE to allow it.</span><input id="bword" autocomplete="off" autocapitalize="characters"></label><div class="row"><button class="go" id="bgo" data-a="restore">Apply for everyone</button><button id="bno" data-a="norestore">Cancel</button></div></div>
 <p class="dim" style="margin:16px 0 8px">Move or bulk edit the checklist: copy it, change the text, paste it here and tap Replace.</p>
 <textarea id="box" rows="5" aria-label="Checklist text"></textarea>
 <div class="row" style="margin-top:8px"><button id="cp" data-a="copy">Copy checklist</button><button id="rp" data-a="replace">Replace</button></div></dialog>
+<dialog id="rep" aria-labelledby="reph"><div class="row"><h2 id="reph" class="sp" style="font-size:20px">PDF report</h2><button id="repx" data-a="unreport">Close</button></div>
+<div class="fl" style="margin-top:14px"><span>Include</span><div class="row" id="rsec"></div></div>
+<div id="rck"><div class="fl" style="margin-top:14px"><span>Arrange checklist by</span><div class="row" id="rby"></div></div>
+<div class="fl" style="margin-top:14px"><span>Checklist items</span><div class="row" id="rst"></div></div>
+<label class="fl" style="margin-top:14px"><span>Whose items</span><select id="rwho"></select></label></div>
+<p class="dim" id="rinfo" role="status" style="margin:14px 0 8px"></p><button class="go" id="rgo" data-a="makepdf" style="width:100%">Download PDF</button></dialog>
 <div id="toast" role="status" popover="manual" hidden><span id="tt"></span><button id="undo" data-a="undo">Undo</button></div>
 <script src="/app.js"></script></body></html>

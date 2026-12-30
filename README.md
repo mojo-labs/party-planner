@@ -13,3 +13,7 @@ Optional: add an environment variable `PARTY_KEY` with any random text, redeploy
 Settings > Backup downloads every record as one JSON file. Restore puts everything back to that state, for everyone.
 
 Every restore is guarded: the file is validated, all changes are listed for review, a safety copy of the live data is stored first (`api/safety.js`, newest 10), and the result is read back and compared. Files with a `basedOn` map are update files: they apply only their own edits and skip records changed since.
+
+## PDF report
+
+Settings > PDF report. Drawn in the browser by `report.js` with jsPDF and the Inter font, both kept in `vendor/`.

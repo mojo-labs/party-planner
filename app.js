@@ -162,6 +162,43 @@ function describe({ch,now}){const add=[],gone=[],mod=[],untick=[],show=v=>Array.
  for(const id in ch){const a=now[id],f=ch[id],had=!!mark(a);if(f.del)gone.push(label(id,a));else if(!had)add.push(f.name||label(id,a));
   else{if(a.done&&f.done===false)untick.push(a.name);const t=Object.entries(f).filter(([k])=>k!=='ord').map(([k,v])=>k==='done'?(v?'ticked':'unticked'):`${({who:'owner',amt:'amount',sec:'section'})[k]||k} ${show(k==='sec'?(now[a.sec]?.name||a.sec):val(a,k))} → ${show(k==='sec'?(now[v]?.name||v):v)}`);mod.push(a.name+': '+(t.join('; ')||'order'))}}
  return{add,gone,mod,untick}}
+// PDF report: options sheet, then report.js draws it on this device
+const REP=[['sum','Summary'],['check','Checklist'],['people','Guests'],['venue','Venue'],['exp','Expenses'],['time','Timeline'],['songs','Songs'],['notes','Notes']];
+let rp=null;
+const has={sum:()=>1,check:()=>M.all.length,people:()=>M.people.length,venue:()=>M.info.some(i=>i.note),exp:()=>M.exp.length||+M.bud[0]?.amt,time:()=>M.ev.length,songs:()=>M.song.length,notes:()=>M.memo.length};
+const repItems=()=>M.all.filter(i=>(rp.st==='all'||!i.done)&&(!rp.who||i.who.includes(rp.who)||(rp.by==='person'&&i.who.includes('Everyone'))));
+function drawRep(){const f=document.activeElement?.id,chip=(id,a,v,t,on,dis)=>`<button id="${id}" data-a="${a}" data-v="${v}" aria-pressed="${on}" ${dis?'disabled':''}>${t}</button>`;
+ $('rsec').innerHTML=REP.map(([k,n])=>chip('rs-'+k,'repsec',k,n,!!has[k]()&&rp.sec.includes(k),!has[k]())).join('');
+ $('rby').innerHTML=chip('rb-section','repby','section','Section',rp.by==='section')+chip('rb-person','repby','person','Person',rp.by==='person');
+ $('rst').innerHTML=chip('rt-all','repst','all','All',rp.st==='all')+chip('rt-todo','repst','todo','Not done only',rp.st==='todo');
+ $('rwho').innerHTML='<option value="">Everyone</option>'+M.people.map(p=>`<option value="${esc(p)}" ${p===rp.who?'selected':''}>${esc(p)}</option>`).join('');
+ const on=REP.filter(([k])=>has[k]()&&rp.sec.includes(k)),c=on.some(x=>x[0]==='check'),n=c?repItems().length:0;$('rck').hidden=!c;
+ $('rgo').disabled=!on.length||(on.length===1&&c&&!n);$('rinfo').textContent=on.length?(c?pl(n,'checklist item')+(on.length>1?' and '+pl(on.length-1,'other section'):''):pl(on.length,'section')):'Pick at least one section.';
+ if(f&&$('rep').contains($(f)))$(f).focus();ls('fh-rep',{...rp,who:''})}
+function repBlocks(){const B=[],on=k=>rp.sec.includes(k)&&has[k](),add=(title,rows,right)=>B.push({title,right,groups:[{rows}]});const{tot,pay}=money(),bud=Math.round(+M.bud[0]?.amt*100)||0;
+ if(on('sum')){const G=M.people.map(gst),y=G.filter(g=>g.rsvp==='yes'),a=y.reduce((n,g)=>n+num(g.adults,1),0),k=y.reduce((n,g)=>n+num(g.kids,0),0),open=M.all.filter(i=>!i.who.length).length;
+  add('Summary',[{left:'Checklist',right:`${M.all.filter(i=>i.done).length} of ${M.all.length} done`},{left:'Not assigned',right:open?pl(open,'item'):'None'},{left:'Guests coming',right:`${a+k} (${pl(a,'adult')}, ${pl(k,'kid')})`,wideRight:true},...(tot?[{left:'Spent',right:aed(tot)}]:[]),...(bud?[{left:'Budget',right:aed(bud)}]:[])])}
+ if(on('time'))for(const[d,n]of[['31','Thursday 31 December'],['1','Friday 1 January']]){const l=evs().filter(e=>(e.day==='1')===(d==='1'));if(l.length)B.push({title:B.some(b=>b.title==='Timeline')?'':'Timeline',groups:[{name:n,rows:l.map(e=>({left:e.name,sub:e.note,right:t12(e.time)||'No time set'}))}]})}
+ if(on('venue'))add('Venue',M.info.filter(i=>i.note).map(i=>({left:i.name,sub:i.note,bold:true})));
+ if(on('check')){const l=repItems(),d=l.filter(i=>i.done).length,cnt=x=>`${x.filter(i=>i.done).length} of ${x.length}`,it=(i,p)=>{const o=i.who.filter(w=>w!==p);return{box:!!i.done,left:i.name,sub:i.note,right:p===undefined?(i.who.join(', ')||'Not assigned'):o.length?'with '+o.join(', '):''}};
+  const gs=rp.by==='section'?M.secs.map(s=>[s.name,s.items.filter(i=>l.includes(i))]):[...(rp.who?[rp.who]:M.people),...GROUPS].map(p=>[p,l.filter(i=>i.who.includes(p))]).concat([['Not assigned',l.filter(i=>!i.who.length)]]);
+  if(l.length)B.push({title:rp.who?rp.who+"'s checklist":'Checklist',right:rp.st==='todo'?pl(l.length,'item')+' left':`${d} of ${l.length} done`,groups:gs.filter(g=>g[1].length).map(([n,x])=>({name:n,right:rp.st==='todo'?String(x.length):cnt(x),rows:x.map(i=>it(i,rp.by==='person'&&n!=='Not assigned'?n:rp.by==='person'?'':undefined))}))})}
+ if(on('people'))add('Guests',M.people.map(p=>{const g=gst(p),a=num(g.adults,1),k=num(g.kids,0);return{left:p,sub:[a+k>1?`${pl(a,'adult')}, ${pl(k,'kid')}`:'',g.note].filter(Boolean).join('\n'),right:({yes:'Coming',no:'Not coming'}[g.rsvp]||'To confirm')+(!a&&k===1?', kid':'')}}),heads());
+ if(on('exp')){B.push({title:'Expenses',right:aed(tot)+(bud?' of '+aed(bud):''),groups:[{rows:M.exp.map(e=>({left:e.name,sub:`${e.by} paid, split ${e.who.length&&!M.going.every(p=>e.who.includes(p))?'between '+e.who.join(', '):'between everyone'}`,right:aed(Math.round(+e.amt*100)||0)}))},...(pay.length?[{name:'Settle up',rows:pay.map(([a,b,v])=>({left:`${a} pays ${b}`,right:aed(v)}))}]:[])]})}
+ if(on('songs'))add('Songs',M.song.map(s=>({box:!!s.done,left:s.name,sub:s.note,right:s.who.join(', ')})));
+ if(on('notes'))add('Notes',M.memo.map(n=>({left:n.name,sub:n.note,bold:true})));
+ return B}
+const loadJs=u=>new Promise((ok,no)=>{if(document.querySelector(`script[src="${u}"]`))return ok();const s=document.createElement('script');s.src=u;s.onload=ok;s.onerror=()=>{s.remove();no(new Error(u))};document.head.append(s)});
+const saveFile=(blob,name)=>{const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60000)};
+const stamp=()=>{const n=new Date(),p=x=>String(x).padStart(2,'0');return`${n.getFullYear()}-${p(n.getMonth()+1)}-${p(n.getDate())}-${p(n.getHours())}${p(n.getMinutes())}`};
+async function makePdf(){const b=$('rgo');b.disabled=true;b.textContent='Making PDF…';
+ try{const blocks=repBlocks();await loadJs('/vendor/jspdf.umd.min.js');await loadJs('/report.js');
+  const at=new Date().toLocaleString('en-GB',{day:'numeric',month:'short',hour:'numeric',minute:'2-digit',hour12:true}),who=rp.sec.includes('check')?rp.who:'';
+  const r=await makeReport(blocks,{title:'Farmhouse 31st',sub:`Thursday 31 December 2026${who?`, checklist for ${who}`:''}`,foot:`Farmhouse 31st, as of ${at}`});
+  saveFile(r.blob,`farmhouse-report-${who?who.replace(/[^a-z0-9]+/gi,'-').toLowerCase()+'-':''}${stamp()}.pdf`);$('rep').close();toast(`PDF downloaded, ${pl(r.pages,'page')}`+(r.dropped?'. Emoji and non-Latin letters were left out.':''))}
+ catch(e){console.error(e);toast('Could not make the PDF. Check your connection and try again.')}
+ b.textContent='Download PDF';b.disabled=false}
+$('rwho').addEventListener('change',e=>{rp.who=e.target.value;drawRep()});
 let toRestore=null;
 const ask=m=>{$('bask').hidden=!m;$('bmsg').textContent=m||'';$('blist').innerHTML='';$('btype').hidden=true;$('bword').value='';$('bgo').hidden=!toRestore;$('bgo').disabled=false;$('bno').textContent=toRestore?'Cancel':'OK'};
 function review(d){const p=planRestore(d),n=Object.keys(p.ch).length,at=new Date(d.savedAt),when=isNaN(at)?'':' from '+at.toLocaleString([],{day:'numeric',month:'short',hour:'numeric',minute:'2-digit'});toRestore=null;
@@ -220,6 +257,7 @@ waexp(){const{tot,pay}=money();copyText(`*Farmhouse expenses: ${aed(tot)}*\n\n`+
 gpl(d){const x=G.pl||[];G.pl=x.includes(d.v)?x.filter(p=>p!==d.v):[...x,d.v];G.out=null;draw()},gs(d){G[d.k]=Math.max(d.k==='maf'?1:2,Math.min(6,G[d.k]+ +d.v));if(d.k==='teams')G.out=null;draw()},gt(d){G[d.k]=!G[d.k];draw()},
 gsplit(){G.out=Array.from({length:G.teams},()=>[]);shuf(gp()).forEach((p,i)=>G.out[i%G.teams].push(p));draw()},
 gdeal(){const p=gp(),R=[...Array(G.maf).fill('Mafia'),...(G.doc?['Doctor']:[]),...(G.det?['Detective']:[])];while(R.length<p.length)R.push('Villager');const q=shuf(R);G.deck=p.map((x,i)=>[x,q[i]]);G.at=0;G.show=false;G.mode='deal';draw()},gshow(){G.show=true;draw()},gnext(){G.show=false;G.at++;draw()},gend(){G.mode='';G.deck=[];draw()},
+report(){if(!ready)return toast('Not synced yet. Try again once the strip is green.');const o=ls('fh-rep');rp={sec:REP.map(r=>r[0]),by:'section',st:'all',...(Array.isArray(o?.sec)?o:{}),who:''};$('set').close();$('rep').showModal();drawRep()},unreport(){$('rep').close()},repsec(d){rp.sec=rp.sec.includes(d.v)?rp.sec.filter(x=>x!==d.v):[...rp.sec,d.v];drawRep()},repby(d){rp.by=d.v;drawRep()},repst(d){rp.st=d.v;drawRep()},makepdf(){makePdf()},
 backup(){if(!ready)return toast('Not synced yet. Try again once the strip is green.');const n=new Date(),p=x=>String(x).padStart(2,'0'),a=document.createElement('a');
  a.href=URL.createObjectURL(new Blob([JSON.stringify({app:'party-planner',version:1,savedAt:n.toISOString(),items:everything()},null,1)],{type:'application/json'}));a.download=`farmhouse-backup-${n.getFullYear()}-${p(n.getMonth()+1)}-${p(n.getDate())}-${p(n.getHours())}${p(n.getMinutes())}.json`;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60000);toast('Backup downloaded')},
 pickfile(){if(!ready)return toast('Not synced yet. Try again once the strip is green.');toRestore=null;ask('');$('bf').click()},norestore(){toRestore=null;ask('')},
