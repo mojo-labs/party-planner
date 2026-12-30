@@ -163,7 +163,7 @@ function describe({ch,now}){const add=[],gone=[],mod=[],untick=[],show=v=>Array.
   else{if(a.done&&f.done===false)untick.push(a.name);const t=Object.entries(f).filter(([k])=>k!=='ord').map(([k,v])=>k==='done'?(v?'ticked':'unticked'):`${({who:'owner',amt:'amount',sec:'section'})[k]||k} ${show(k==='sec'?(now[a.sec]?.name||a.sec):val(a,k))} → ${show(k==='sec'?(now[v]?.name||v):v)}`);mod.push(a.name+': '+(t.join('; ')||'order'))}}
  return{add,gone,mod,untick}}
 // PDF report: options sheet, then report.js draws it on this device
-const REP=[['sum','Summary'],['check','Checklist'],['people','Guests'],['venue','Venue'],['exp','Expenses'],['time','Timeline'],['songs','Songs'],['notes','Notes']];
+const REP=[['sum','Overview'],['check','Checklist'],['people','Guests'],['venue','Venue'],['exp','Expenses'],['time','Timeline'],['songs','Songs'],['notes','Notes']];
 let rp=null;
 const has={sum:()=>1,check:()=>M.all.length,people:()=>M.people.length,venue:()=>M.info.some(i=>i.note),exp:()=>M.exp.length||+M.bud[0]?.amt,time:()=>M.ev.length,songs:()=>M.song.length,notes:()=>M.memo.length};
 const repItems=()=>M.all.filter(i=>(rp.st==='all'||!i.done)&&(!rp.who||i.who.includes(rp.who)||(rp.by==='person'&&i.who.includes('Everyone'))));
@@ -175,26 +175,28 @@ function drawRep(){const f=document.activeElement?.id,chip=(id,a,v,t,on,dis)=>`<
  const on=REP.filter(([k])=>has[k]()&&rp.sec.includes(k)),c=on.some(x=>x[0]==='check'),n=c?repItems().length:0;$('rck').hidden=!c;
  $('rgo').disabled=!on.length||(on.length===1&&c&&!n);$('rinfo').textContent=on.length?(c?pl(n,'checklist item')+(on.length>1?' and '+pl(on.length-1,'other section'):''):pl(on.length,'section')):'Pick at least one section.';
  if(f&&$('rep').contains($(f)))$(f).focus();ls('fh-rep',{...rp,who:''})}
-function repBlocks(){const B=[],on=k=>rp.sec.includes(k)&&has[k](),add=(title,rows,right)=>B.push({title,right,groups:[{rows}]});const{tot,pay}=money(),bud=Math.round(+M.bud[0]?.amt*100)||0;
- if(on('sum')){const G=M.people.map(gst),y=G.filter(g=>g.rsvp==='yes'),a=y.reduce((n,g)=>n+num(g.adults,1),0),k=y.reduce((n,g)=>n+num(g.kids,0),0),open=M.all.filter(i=>!i.who.length).length;
-  add('Summary',[{left:'Checklist',right:`${M.all.filter(i=>i.done).length} of ${M.all.length} done`},{left:'Not assigned',right:open?pl(open,'item'):'None'},{left:'Guests coming',right:`${a+k} (${pl(a,'adult')}, ${pl(k,'kid')})`,wideRight:true},...(tot?[{left:'Spent',right:aed(tot)}]:[]),...(bud?[{left:'Budget',right:aed(bud)}]:[])])}
- if(on('time'))for(const[d,n]of[['31','Thursday 31 December'],['1','Friday 1 January']]){const l=evs().filter(e=>(e.day==='1')===(d==='1'));if(l.length)B.push({title:B.some(b=>b.title==='Timeline')?'':'Timeline',groups:[{name:n,rows:l.map(e=>({left:e.name,sub:e.note,right:t12(e.time)||'No time set'}))}]})}
- if(on('venue'))add('Venue',M.info.filter(i=>i.note).map(i=>({left:i.name,sub:i.note,bold:true})));
- if(on('check')){const l=repItems(),d=l.filter(i=>i.done).length,cnt=x=>`${x.filter(i=>i.done).length} of ${x.length}`,it=(i,p)=>{const o=i.who.filter(w=>w!==p);return{box:!!i.done,left:i.name,sub:i.note,right:p===undefined?(i.who.join(', ')||'Not assigned'):o.length?'with '+o.join(', '):''}};
-  const gs=rp.by==='section'?M.secs.map(s=>[s.name,s.items.filter(i=>l.includes(i))]):[...(rp.who?[rp.who]:M.people),...GROUPS].map(p=>[p,l.filter(i=>i.who.includes(p))]).concat([['Not assigned',l.filter(i=>!i.who.length)]]);
-  if(l.length)B.push({title:rp.who?rp.who+"'s checklist":'Checklist',right:rp.st==='todo'?pl(l.length,'item')+' left':`${d} of ${l.length} done`,groups:gs.filter(g=>g[1].length).map(([n,x])=>({name:n,right:rp.st==='todo'?String(x.length):cnt(x),rows:x.map(i=>it(i,rp.by==='person'&&n!=='Not assigned'?n:rp.by==='person'?'':undefined))}))})}
- if(on('people'))add('Guests',M.people.map(p=>{const g=gst(p),a=num(g.adults,1),k=num(g.kids,0);return{left:p,sub:[a+k>1?`${pl(a,'adult')}, ${pl(k,'kid')}`:'',g.note].filter(Boolean).join('\n'),right:({yes:'Coming',no:'Not coming'}[g.rsvp]||'To confirm')+(!a&&k===1?', kid':'')}}),heads());
- if(on('exp')){B.push({title:'Expenses',right:aed(tot)+(bud?' of '+aed(bud):''),groups:[{rows:M.exp.map(e=>({left:e.name,sub:`${e.by} paid, split ${e.who.length?'between '+e.who.join(', '):'between all adults'}`,right:aed(Math.round(+e.amt*100)||0)}))},...(pay.length?[{name:'Settle up',rows:pay.map(([a,b,v])=>({left:`${a} pays ${b}`,right:aed(v)}))}]:[])]})}
- if(on('songs'))add('Songs',M.song.map(s=>({box:!!s.done,left:s.name,sub:s.note,right:s.who.join(', ')})));
- if(on('notes'))add('Notes',M.memo.map(n=>({left:n.name,sub:n.note,bold:true})));
- return B}
+function repSections(){const on=k=>rp.sec.includes(k)&&has[k](),S=[],{tot,pay}=money(),bud=Math.round(+M.bud[0]?.amt*100)||0,sec=(k,nav,type,title,right,x)=>S.push({key:nav,icon:IC[nav],type,title,right,...x});
+ if(on('time'))sec('time','timeline','timeline','Timeline',TS.title.timeline(),{days:[['31','Thursday 31 December'],['1','Friday 1 January']].map(([d,n])=>({name:n,rows:evs().filter(e=>(e.day==='1')===(d==='1')).map(e=>({time:t12(e.time),name:e.name,note:e.note}))})).filter(d=>d.rows.length)});
+ if(on('venue'))sec('venue','details','facts','Venue','',{rows:M.info.filter(i=>i.note).map(i=>({k:i.name,v:i.note}))});
+ const l=on('check')?repItems():[];
+ if(l.length){const todo=rp.st==='todo',who=rp.by==='person',d=l.filter(i=>i.done).length;
+  const gs=who?[...(rp.who?[rp.who]:M.people),...GROUPS].map(p=>[p,l.filter(i=>i.who.includes(p))]).concat([['Not assigned',l.filter(i=>!i.who.length)]]):M.secs.map(s=>[s.name,s.items.filter(i=>l.includes(i))]);
+  sec('check','checklist','checklist',rp.who?rp.who+"'s checklist":'Checklist',todo?pl(l.length,'item')+' left':`${d} of ${l.length} done`,{cards:gs.filter(g=>g[1].length).map(([n,x])=>{const k=x.filter(i=>i.done).length;return{name:n,right:todo?pl(x.length,'item'):`${k} of ${x.length}`,ratio:todo?undefined:k/x.length,rows:x.map(i=>{const o=i.who.filter(w=>w!==n);return{box:!!i.done,left:i.name,sub:i.note,right:who?(o.length&&n!=='Not assigned'?'with '+o.join(', '):''):i.who.join(', ')||'Not assigned'}})}})})}
+ if(on('people')){const G=M.people.map(gst),y=G.filter(g=>g.rsvp==='yes'),a=y.reduce((n,g)=>n+num(g.adults,1),0),k=y.reduce((n,g)=>n+num(g.kids,0),0),kid=g=>!num(g.adults,1)&&num(g.kids,0)>0,cell=g=>{const n=num(g.adults,1)+num(g.kids,0);return{name:g.name,text:({yes:'Coming',no:'Not coming'}[g.rsvp]||'To confirm')+(n>1?`, ${pl(num(g.adults,1),'adult')}${num(g.kids,0)?' + '+pl(num(g.kids,0),'kid'):''}`:'')}};
+  sec('people','people','guests','Guests',`${y.length} of ${G.length} confirmed`,{stats:[[a+k,'heads coming'],[a,a===1?'adult':'adults'],[k,k===1?'kid':'kids']],groups:[['Adults',G.filter(g=>!kid(g))],['Kids',G.filter(kid)]].filter(g=>g[1].length).map(([name,x])=>({name,cells:x.map(cell)})),notes:G.filter(g=>g.note).map(g=>({name:g.name,text:g.note}))})}
+ if(on('exp'))sec('exp','expenses','money','Expenses',tot?aed(tot)+' spent':'',{budget:bud?{text:tot>bud?aed(tot-bud)+' over budget':aed(bud-tot)+' left',right:aed(tot)+' of '+aed(bud),ratio:tot/bud}:null,rows:M.exp.map(e=>({left:e.name,sub:`${e.by} paid, split ${e.who.length?'between '+e.who.join(', '):'between all adults'}`,right:aed(Math.round(+e.amt*100)||0)})),settle:pay.map(([a,b,v])=>[a,b,aed(v)])});
+ if(on('songs'))sec('songs','songs','checklist','Songs',TS.title.songs(),{cards:[{name:'Queue',right:M.song.filter(s=>!s.done).length+' left to play',rows:M.song.map(s=>({box:!!s.done,left:s.name,sub:s.note,right:s.who.join(', ')}))}]});
+ if(on('notes'))sec('notes','notes','notes','Notes',TS.title.notes(),{rows:M.memo.map(n=>({name:n.name,text:n.note}))});
+ const cards=on('sum')?F.filter(([k])=>k!=='games').map(([k,n])=>({key:k,title:n,text:TS.title[k]()})):[];
+ for(const c of cards)if(!S.some(x=>x.key===c.key))S.push({key:c.key,icon:IC[c.key]});
+ return{S,cards}}
 const loadJs=u=>new Promise((ok,no)=>{if(document.querySelector(`script[src="${u}"]`))return ok();const s=document.createElement('script');s.src=u;s.onload=ok;s.onerror=()=>{s.remove();no(new Error(u))};document.head.append(s)});
 const saveFile=(blob,name)=>{const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60000)};
 const stamp=()=>{const n=new Date(),p=x=>String(x).padStart(2,'0');return`${n.getFullYear()}-${p(n.getMonth()+1)}-${p(n.getDate())}-${p(n.getHours())}${p(n.getMinutes())}`};
 async function makePdf(){const b=$('rgo');b.disabled=true;b.textContent='Making PDF…';
- try{const blocks=repBlocks();await loadJs('/vendor/jspdf.umd.min.js');await loadJs('/report.js');
+ try{const{S,cards}=repSections();await loadJs('/vendor/jspdf.umd.min.js');await loadJs('/report.js');
   const at=new Date().toLocaleString('en-GB',{day:'numeric',month:'short',hour:'numeric',minute:'2-digit',hour12:true}),who=rp.sec.includes('check')?rp.who:'';
-  const r=await makeReport(blocks,{title:'Farmhouse 31st',sub:`Thursday 31 December 2026${who?`, checklist for ${who}`:''}`,foot:`Farmhouse 31st, as of ${at}`});
+  const r=await makeReport(S,{cards,title:'Farmhouse 31st',sub:`Thursday 31 December 2026${who?`, checklist for ${who}`:''}`,foot:`Farmhouse 31st, as of ${at}`});
   saveFile(r.blob,`farmhouse-report-${who?who.replace(/[^a-z0-9]+/gi,'-').toLowerCase()+'-':''}${stamp()}.pdf`);$('rep').close();toast(`PDF downloaded, ${pl(r.pages,'page')}`+(r.dropped?'. Emoji and non-Latin letters were left out.':''))}
  catch(e){console.error(e);toast('Could not make the PDF. Check your connection and try again.')}
  b.textContent='Download PDF';b.disabled=false}
