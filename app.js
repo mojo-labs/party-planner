@@ -48,12 +48,14 @@ function patch(ch,msg){ // ch: {id:fields}
   pend[id]={...pend[id],...ch[id]}}
  ls('fh-pend',pend);draw();flush();if(msg)toast(msg,back)}
 function toast(m,back){undo=back||null;$('tt').textContent=m;$('undo').hidden=!back;$('toast').hidden=false;clearTimeout(tm);tm=setTimeout(()=>$('toast').hidden=true,6000)}
-// Sync status: full wording in Settings, one short word in the strip beside every title
-const SHORT={Connecting:['Syncing','wait'],Saving:['Saving','wait'],Synced:['Synced','ok'],'Offline, will retry':['Offline','bad'],'Storage not connected':['No store','bad'],'Open the invite link':['Locked','bad'],'Edit rejected':['Error','bad']};
+// Sync status: full wording in Settings, a coloured strip beside every title
+const TONE={Synced:'ok',Saving:'wait',Connecting:'wait'};
 let svNow='Connecting',svAt=0,svTm;
 const sync=t=>{$('sync').textContent=t;$('sync').dataset.ok=$('setb').dataset.ok=t==='Synced';clearTimeout(svTm);
- // keep "Saving" up long enough to be seen
- svTm=setTimeout(()=>{if(t===svNow)return;svNow=t;svAt=Date.now();const[w,s]=SHORT[t]||[t,'wait'];$('svt').textContent=w;$('sv').dataset.s=s;$('sv').setAttribute('aria-label','Sync status: '+t+'. Open settings');play($('svt'),'swap');play($('svd'),'ping')},svNow==='Saving'?Math.max(0,600-(Date.now()-svAt)):0)};
+ // keep the saving colour up long enough to be seen
+ svTm=setTimeout(()=>{if(t===svNow)return;svNow=t;svAt=Date.now();$('sv').dataset.s=TONE[t]||'bad';$('sv').setAttribute('aria-label','Sync status: '+t+'. Open settings');play($('svd'),'ping')},svNow==='Saving'?Math.max(0,600-(Date.now()-svAt)):0)};
+const lifted=()=>document.documentElement.toggleAttribute('data-up',scrollY>6);
+addEventListener('scroll',lifted,{passive:true});
 const ic=n=>`<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${IC[n]}</svg>`;
 const F=[['checklist','Checklist'],['timeline','Timeline'],['expenses','Expenses'],['people','Guests'],['songs','Songs'],['games','Games'],['details','Venue'],['notes','Notes']];
 // Dashboard order: what a host opens most comes first

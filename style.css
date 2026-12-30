@@ -23,13 +23,17 @@ svg.i{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.7;stro
 .sh{display:flex;align-items:center;justify-content:space-between;margin-top:12px}.sh button{border:0;padding:8px 0 8px 14px;color:var(--dim)}.sh button.t{padding:8px 0;color:var(--ink);font-size:16px;font-weight:600}
 .card{padding:10px 0;border-top:1px solid var(--line)}.menu{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.menu a{border:1px solid var(--line);border-radius:12px;padding:10px 12px;min-height:70px;display:grid;grid-template-columns:20px minmax(0,1fr);column-gap:12px;align-content:center;align-items:center;line-height:1.35}.menu svg{width:20px;height:20px;grid-row:span 2}.menu b{font-weight:600}.menu small{color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}@media(min-width:640px){.menu{grid-template-columns:repeat(4,minmax(0,1fr))}}.bar{height:5px;border-radius:9px;background:var(--line);overflow:hidden;margin-top:7px}.bar i{display:block;height:100%;background:var(--ink)}
 .emp{border-top:1px solid var(--line);padding:22px 0}.emp p{margin:4px 0 16px;color:var(--dim)}
-/* Vertical sync strip: lives inside the page's left gutter, so titles stay aligned */
-#sv{position:sticky;z-index:2;top:4px;margin:0 0 -48px -16px;width:16px;height:44px;min-height:0;padding:0;border:0;background:none;display:flex;flex-direction:column-reverse;align-items:center;justify-content:center;gap:4px;font-size:10.5px;line-height:1;font-weight:500;letter-spacing:0;color:var(--dim)}
-#svt{writing-mode:vertical-rl;rotate:180deg}#svd{flex:none;width:6px;height:6px;border-radius:50%;background:#d5a021;transition:background-color .3s}
-#sv[data-s=ok] #svd{background:#1fa463}#sv[data-s=bad]{color:#c43a31}#sv[data-s=bad] #svd{background:#d8453b}:root[data-ap=Dark] #sv[data-s=bad]{color:#ff8a80}
-@keyframes swap{from{opacity:0;translate:0 8px}}@keyframes ping{0%{box-shadow:0 0 0 0 currentColor;scale:1}40%{scale:1.6}100%{box-shadow:0 0 0 9px transparent;scale:1}}
-#sv::after{content:"";position:absolute;inset:0 -14px 0 0}
-#svt.swap{animation:swap .3s ease-out}#svd.ping{animation:ping .7s ease-out}
+/* Sync strip: a bar of colour on the page's left edge, beside every title */
+#sv{position:sticky;z-index:2;top:4px;margin:0 0 -48px -16px;width:16px;height:44px;min-height:0;padding:0;border:0;border-radius:0;background:none;display:block;--c:#e0a100}
+#sv[data-s=ok]{--c:#1fa463}#sv[data-s=bad]{--c:#e5443a}
+#svd{position:absolute;left:0;top:2px;bottom:2px;width:5px;border-radius:0 5px 5px 0;overflow:hidden;background:var(--c);transition:background-color .35s;transform-origin:left}
+#svd::after{content:"";position:absolute;inset:-100% 0 100%;background:linear-gradient(transparent,#ffffffb0,transparent);animation:flow 3.2s ease-in-out infinite}
+#sv[data-s=wait] #svd::after{animation-duration:.8s}#sv[data-s=bad] #svd{animation:blink 1.4s ease-in-out infinite}
+#sv::before{content:"";position:absolute;inset:0 -14px 0 0}
+@keyframes flow{to{transform:translateY(200%)}}@keyframes blink{50%{opacity:.35}}@keyframes ping{35%{transform:scaleX(2.4)}}
+#sv #svd.ping{animation:ping .5s ease-out}
+/* Title row lifts off the page once content scrolls under it */
+.hd{transition:box-shadow .2s,background-color .2s}[data-up] .hd{box-shadow:0 1px 0 var(--line),0 8px 18px -8px #0000002e}[data-ap=Dark][data-up] .hd{background:var(--soft);box-shadow:0 1px 0 var(--line),0 10px 20px -8px #000}
 @media(min-width:900px){#nav{top:0;right:auto;width:216px;border-top:0;border-right:1px solid var(--line);display:flex;flex-direction:column;gap:2px;padding:16px 12px}#nav a,#nav button,#nav .x{display:flex;align-items:center;justify-content:flex-start;gap:12px;min-height:42px;padding:0 12px;border-radius:12px;font-size:15px}#app{margin-left:max(216px,calc(50vw - 322px));padding:16px 32px 40px}#setb[data-ok=false]::after{left:auto;right:14px;top:18px}}
 /* Motion: short, small, and only in answer to a tap */
 @keyframes in{from{opacity:0;transform:translateY(6px)}}@keyframes pop{40%{transform:scale(1.18)}}@keyframes grow{from{width:0}}@keyframes fade{from{opacity:0}}@keyframes glow{from{background:var(--line)}}
