@@ -48,7 +48,12 @@ function patch(ch,msg){ // ch: {id:fields}
   pend[id]={...pend[id],...ch[id]}}
  ls('fh-pend',pend);draw();flush();if(msg)toast(msg,back)}
 function toast(m,back){undo=back||null;$('tt').textContent=m;$('undo').hidden=!back;$('toast').hidden=false;clearTimeout(tm);tm=setTimeout(()=>$('toast').hidden=true,6000)}
-const sync=t=>{$('sync').textContent=t;$('sync').dataset.ok=$('setb').dataset.ok=t==='Synced';};
+// Sync status: full wording in Settings, one short word in the strip beside every title
+const SHORT={Connecting:['Syncing','wait'],Saving:['Saving','wait'],Synced:['Synced','ok'],'Offline, will retry':['Offline','bad'],'Storage not connected':['No store','bad'],'Open the invite link':['Locked','bad'],'Edit rejected':['Error','bad']};
+let svNow='Connecting',svAt=0,svTm;
+const sync=t=>{$('sync').textContent=t;$('sync').dataset.ok=$('setb').dataset.ok=t==='Synced';clearTimeout(svTm);
+ // keep "Saving" up long enough to be seen
+ svTm=setTimeout(()=>{if(t===svNow)return;svNow=t;svAt=Date.now();const[w,s]=SHORT[t]||[t,'wait'];$('svt').textContent=w;$('sv').dataset.s=s;$('sv').setAttribute('aria-label','Sync status: '+t+'. Open settings');play($('svt'),'swap');play($('svd'),'ping')},svNow==='Saving'?Math.max(0,600-(Date.now()-svAt)):0)};
 const ic=n=>`<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${IC[n]}</svg>`;
 const F=[['checklist','Checklist'],['timeline','Timeline'],['expenses','Expenses'],['people','Guests'],['songs','Songs'],['games','Games'],['details','Venue'],['notes','Notes']];
 // Dashboard order: what a host opens most comes first
@@ -99,7 +104,7 @@ games(){
  <div class="card" style="margin-top:20px"><h2>Mafia</h2><p class="dim">Deals secret roles as you pass one phone around.</p><div class="li"><span class="m">Mafia</span>${step('maf',G.maf)}</div><div class="li"><span class="m">Doctor</span><button id="gdoc" data-a="gt" data-k="doc" aria-pressed="${G.doc}">${G.doc?'On':'Off'}</button></div><div class="li"><span class="m">Detective</span><button id="gdet" data-a="gt" data-k="det" aria-pressed="${G.det}">${G.det?'On':'Off'}</button></div><div class="row" style="margin-top:16px"><button class="go" id="gdeal" data-a="gdeal" ${n<=need?'disabled':''}>Deal ${n} roles</button></div></div>
  <div class="card"><h2>Teams</h2><p class="dim">For cricket, football or volleyball.</p><div class="li"><span class="m">Number of teams</span>${step('teams',G.teams)}</div>${G.out?G.out.map((t,i)=>`<div class="li"><span class="m"><b>Team ${i+1}</b><small>${esc(t.join(', '))}</small></span></div>`).join(''):''}<div class="row" style="margin-top:16px"><button class="go" id="gsplit" data-a="gsplit" ${n<G.teams?'disabled':''}>${G.out?'Shuffle again':'Split into teams'}</button></div></div>`},
 details(){return hd('Venue',TS.title.details(),'info','Add detail')+M.info.map(i=>`<div class="li"><button class="m" id="e-${esc(i.id)}" data-a="edit" data-id="${esc(i.id)}"><small>${esc(i.name)}</small><b class="${i.note?'':'dim'}" style="overflow-wrap:anywhere;white-space:pre-line">${esc(i.note||'Tap to add')}</b></button>${/^https:\/\/\S+$/.test(i.note)?`<a href="${esc(i.note)}" target="_blank" rel="noopener" style="padding:12px;text-decoration:underline">Open</a>`:i.note?`<button id="ci-${esc(i.id)}" data-a="cpi" data-id="${esc(i.id)}">Copy</button>`:''}</div>`).join('')},
-countdown(){return`<div id="cd"><h1>Countdown</h1><div class="n" id="cn"></div><p class="dim" style="margin-top:18px">until midnight, 31 December</p></div>`}};
+countdown(){return hd('Countdown')+`<div id="cd"><div class="n" id="cn"></div><p class="dim" style="margin-top:18px">until midnight, 31 December</p></div>`}};
 const tickCd=()=>{if($('hc'))$('hc').textContent=hero();if($('cn'))$('cn').innerHTML=NY<=Date.now()?'<b>Happy new year</b>':left().map((v,i)=>`<span><b>${String(v).padStart(2,'0')}</b><small class="dim">${['days','hours','min','sec'][i]}</small></span>`).join('')};
 setInterval(tickCd,1000);
 let was='',seen=null;
@@ -178,7 +183,7 @@ async function flush(){
 let polling=false;
 async function poll(){
  if(polling||busy||document.hidden)return;polling=true;const g=gen;
- try{const d=await api(),t=JSON.stringify(d);if(!busy&&g===gen){ready=true;if(t!==last){last=t;rem=d;draw()}if(Object.keys(pend).length)flush();else sync('Synced')}}
+ try{const d=await api(),t=JSON.stringify(d);if(!busy&&g===gen){ready=true;if(t!==last){const news=last!=='';last=t;rem=d;draw();if(news)play($('svd'),'ping')}if(Object.keys(pend).length)flush();else sync('Synced')}}
  catch(e){why(e)}
  polling=false}
 db=true;poll();setInterval(poll,3000);document.addEventListener('visibilitychange',poll);addEventListener('online',poll);
