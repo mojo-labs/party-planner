@@ -26,5 +26,7 @@
 <div class="fl" style="margin-top:14px"><span>Checklist items</span><div class="row" id="rst"></div></div>
 <label class="fl" style="margin-top:14px"><span>Whose items</span><select id="rwho"></select></label></div>
 <p class="dim" id="rinfo" role="status" style="margin:14px 0 8px"></p><button class="go" id="rgo" data-a="makepdf" style="width:100%">Download PDF</button></dialog>
+<input type="file" id="phf" accept="image/*" multiple aria-label="Venue photos" hidden>
+<dialog id="pv" aria-label="Venue photos"><div class="row"><b id="pvn" class="sp"></b><button id="pve" data-a="pvedit">Edit</button><button id="pvx" data-a="pvclose">Close</button></div><div id="pvs" tabindex="0"></div></dialog>
 <div id="toast" role="status" popover="manual" hidden><span id="tt"></span><button id="undo" data-a="undo">Undo</button></div>
 <script src="/app.js"></script></body></html>

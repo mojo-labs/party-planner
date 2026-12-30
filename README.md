@@ -17,3 +17,7 @@ Every restore is guarded: the file is validated, all changes are listed for revi
 ## PDF report
 
 Settings > PDF report. Drawn in the browser by `report.js` with jsPDF and the Inter font, both kept in `vendor/`.
+
+## Venue photos
+
+Shrunk to JPEG on the phone, then stored in Redis by `api/photo.js` (60 max). Captions and order are normal records, so the JSON backup holds those but not the images themselves.
