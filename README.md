@@ -7,3 +7,7 @@ Static page plus one function (`api/items.js`) that stores edits in Redis. No bu
 3. In Deployments, redeploy the latest one so the site picks up the storage keys. After this, every push to `main` deploys by itself.
 
 Optional: add an environment variable `PARTY_KEY` with any random text, redeploy, and share `https://your-site.vercel.app/?k=THAT_TEXT`. Without it, anyone who has the address can read and edit everything.
+
+## Backup
+
+Settings > Backup downloads every record as one JSON file. Restore puts everything back to that state, for everyone.

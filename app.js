@@ -41,13 +41,13 @@ function model(){
 let M=model();
 const find=id=>M.all.find(i=>i.id===id);
 
-function patch(ch,msg){ // ch: {id:fields}
+function patch(ch,msg,ms){ // ch: {id:fields}
  const back={};
  for(const id in ch){const now={...base[id],...rem[id],...pend[id]};back[id]={};for(const k in ch[id])back[id][k]=now[k]??(k==='del'?!(base[id]||rem[id]||pend[id]):k==='done'?false:k==='who'?[]:k==='ord'?999:'');
   if(!base[id]&&!rem[id]&&!pend[id])back[id]={del:true};
   pend[id]={...pend[id],...ch[id]}}
- ls('fh-pend',pend);draw();flush();if(msg)toast(msg,back)}
-function toast(m,back){undo=back||null;$('tt').textContent=m;$('undo').hidden=!back;$('toast').hidden=false;clearTimeout(tm);tm=setTimeout(()=>$('toast').hidden=true,6000)}
+ ls('fh-pend',pend);draw();flush();if(msg)toast(msg,back,ms)}
+function toast(m,back,ms=6000){undo=back||null;$('tt').textContent=m;$('undo').hidden=!back;$('toast').hidden=false;clearTimeout(tm);tm=setTimeout(()=>$('toast').hidden=true,ms)}
 // Sync status: full wording in Settings, a coloured strip beside every title
 const TONE={Synced:'ok',Saving:'wait',Connecting:'wait'};
 let svNow='Connecting',svAt=0,svTm;
@@ -121,6 +121,29 @@ addEventListener('hashchange',draw);
 // Editor: one sheet for every kind of record
 const S={item:['item',['name','Item'],['sec','Section'],['who','Responsible'],['note','Notes']],sec:['section',['name','Name']],ev:['event',['name','Event'],['day','Day'],['time','Time'],['note','Notes']],car:['car',['name','Driver'],['seats','Seats including driver'],['who','Passengers'],['note','Pickup notes']],exp:['expense',['name','What for'],['amt','Amount in AED'],['by','Paid by'],['who','Split between (none selected means everyone)']],song:['song',['name','Song'],['note','Artist or notes'],['who','Singer or requested by']],info:['detail',['name','Label'],['note','Details']],per:['guest',['name','Name'],['rsvp','RSVP'],['adults','Adults'],['kids','Kids'],['note','Food needs, phone or notes']],room:['room',['name','Room'],['seats','Sleeps'],['who','Who'],['note','Notes']],memo:['note',['name','Title'],['note','Note']],bud:['budget',['amt','Total budget in AED']]};
 pick=[];
+// Backup: the full state of every record (code defaults + shared edits), so a
+// file still restores correctly after the defaults in this file change.
+const FIELDS=['kind','name','sec','who','note','ord','done','del','day','time','amt','by','seats','rsvp','adults','kids'];
+const everything=()=>{const o={};for(const id of new Set([...Object.keys(base),...Object.keys(rem),...Object.keys(pend)]))o[id]={...base[id],...rem[id],...pend[id]};return o};
+const count=o=>{const n={};for(const r of Object.values(o))if(r.name&&!r.del){const k=r.kind||'item';n[k]=(n[k]||0)+1}return[pl(n.item||0,'item'),pl(n.per||0,'guest'),pl(n.exp||0,'expense')].join(', ')};
+const okVal=v=>typeof v==='boolean'||Number.isFinite(v)||(typeof v==='string'&&v.length<=500)||(Array.isArray(v)&&v.length<=60&&v.every(x=>typeof x==='string'&&x.length<=60));
+function readBackup(t){let d;try{d=JSON.parse(t)}catch{throw'This is not a JSON file.'}
+ if(d?.app!=='party-planner'||!d.items||typeof d.items!=='object'||Array.isArray(d.items))throw'This is not a backup from this app.';
+ const ids=Object.keys(d.items);if(!ids.length||ids.length>3000)throw'This backup is empty or too large.';
+ for(const id of ids){const r=d.items[id];if(!/^[a-z][a-z0-9-]{0,59}$/.test(id)||id==='constructor'||!r||typeof r!=='object'||!Object.entries(r).every(([k,v])=>FIELDS.includes(k)&&okVal(v)))throw'This backup is damaged. Nothing was changed.'}
+ return d}
+// Only the fields that differ, so restoring touches as little as possible
+function backupDiff(want){const now=everything(),ch={},empty=k=>k==='who'?[]:k==='done'||k==='del'?false:k==='ord'?999:'';
+ for(const id of new Set([...Object.keys(now),...Object.keys(want)])){if(!want[id]){if(!now[id].del)ch[id]={del:true};continue}
+  for(const k of FIELDS){const a=now[id]?.[k]??empty(k),b=want[id][k]??empty(k);if(JSON.stringify(a)!==JSON.stringify(b))(ch[id]??={})[k]=b}}
+ return ch}
+let toRestore=null;
+const ask=m=>{$('bask').hidden=!m;$('bmsg').textContent=m||'';$('bgo').hidden=!toRestore;$('bno').textContent=toRestore?'Cancel':'OK'};
+$('bf').addEventListener('change',async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;toRestore=null;
+ try{if(f.size>3e6)throw'This file is too large to be a backup.';const d=readBackup(await f.text()),n=Object.keys(backupDiff(d.items)).length;
+  if(!n)return ask('This backup matches what is already in the app.');
+  toRestore=d.items;const at=new Date(d.savedAt);ask(`Backup${isNaN(at)?'':' from '+at.toLocaleString([],{day:'numeric',month:'short',hour:'numeric',minute:'2-digit'})}: ${count(d.items)}. ${pl(n,'record')} will change, and anything added since will be removed, for everyone.`)}
+ catch(x){ask(typeof x==='string'?x:'Could not read this file.')}});
 const get=id=>{const o={...base[id],...rem[id],...pend[id],id};return o.name&&!o.del?o:null};
 const chips=()=>{const e=$('fw');if(e)e.innerHTML=[...new Set([...M.people,...(cur.k==='item'?GROUPS:[]),...pick])].map((p,i)=>`<button type="button" id="w-${i}" data-a="pick" data-v="${esc(p)}" aria-pressed="${pick.includes(p)}">${esc(p)}</button>`).join('')};
 function open(c,d){const o=c.id?get(c.id):{};if(!o)return;const k=c.k||o.kind||'item';cur={...c,k};const f=S[k].slice(1);pick=[...(d?.pick||o.who||[])];
@@ -154,6 +177,10 @@ waexp(){const{tot,pay}=money();copyText(`*Farmhouse expenses: ${aed(tot)}*\n\n`+
 gpl(d){const x=G.pl||[];G.pl=x.includes(d.v)?x.filter(p=>p!==d.v):[...x,d.v];G.out=null;draw()},gs(d){G[d.k]=Math.max(d.k==='maf'?1:2,Math.min(6,G[d.k]+ +d.v));if(d.k==='teams')G.out=null;draw()},gt(d){G[d.k]=!G[d.k];draw()},
 gsplit(){G.out=Array.from({length:G.teams},()=>[]);shuf(gp()).forEach((p,i)=>G.out[i%G.teams].push(p));draw()},
 gdeal(){const p=gp(),R=[...Array(G.maf).fill('Mafia'),...(G.doc?['Doctor']:[]),...(G.det?['Detective']:[])];while(R.length<p.length)R.push('Villager');const q=shuf(R);G.deck=p.map((x,i)=>[x,q[i]]);G.at=0;G.show=false;G.mode='deal';draw()},gshow(){G.show=true;draw()},gnext(){G.show=false;G.at++;draw()},gend(){G.mode='';G.deck=[];draw()},
+backup(){if(!ready)return toast('Not synced yet. Try again once the strip is green.');const n=new Date(),p=x=>String(x).padStart(2,'0'),a=document.createElement('a');
+ a.href=URL.createObjectURL(new Blob([JSON.stringify({app:'party-planner',version:1,savedAt:n.toISOString(),items:everything()},null,1)],{type:'application/json'}));a.download=`farmhouse-backup-${n.getFullYear()}-${p(n.getMonth()+1)}-${p(n.getDate())}-${p(n.getHours())}${p(n.getMinutes())}.json`;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60000);toast('Backup downloaded')},
+pickfile(){if(!ready)return toast('Not synced yet. Try again once the strip is green.');toRestore=null;ask('');$('bf').click()},norestore(){toRestore=null;ask('')},
+restore(){if(!toRestore)return;const ch=backupDiff(toRestore);toRestore=null;ask('');$('set').close();if(ui.me)ui.me='';Object.keys(ch).length?patch(ch,'Backup restored',30000):toast('Nothing to change')},
 copy(){const t=M.secs.map(s=>'# '+s.name+'\n'+s.items.map(i=>`[${i.done?'x':' '}] ${i.name} | ${i.note.replace(/\s*\n\s*/g,' ')} | ${i.who.join(', ')}`).join('\n')).join('\n\n');$('box').value=t;copyText(t)},
 replace(){const ch={},used=new Set();let sec=null,n=0,bad=0;
  for(const x of $('box').value.split('\n').map(x=>x.trim()).filter(Boolean)){if(x[0]==='#'){const name=x.slice(1).trim();sec=M.secs.find(s=>s.name===name&&!used.has(s.id))?.id;if(!sec){sec=nid();ch[sec]={kind:'sec',name}}ch[sec]={...ch[sec],ord:n++};used.add(sec);continue}
