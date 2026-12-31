@@ -72,3 +72,6 @@ dialog>.row:first-child{position:sticky;top:0;z-index:2;background:var(--bg);pad
 #fdel{--r:#d3372c;color:var(--r);border-color:transparent;background:none;padding:0 10px;display:flex;align-items:center;gap:7px;flex:none;font-size:14px;font-weight:600}[data-ap=Dark] #fdel{--r:#ff7b70}
 #fdel.arm{background:#d3372c;color:#fff;animation:nudge .3s ease-out}@keyframes nudge{25%{translate:-4px}60%{translate:4px}}
 #rsec button,#rby button,#rst button{min-height:38px;padding:5px 11px;font-size:14px}
+@media(max-width:600px){dialog:not(#pv){margin-bottom:var(--kb,0px);max-height:calc(var(--vh,94dvh) - 10px)}}
+#toast{bottom:calc(74px + var(--kb,0px))}
+#ferr{color:#c0301f;font-size:14px;font-weight:500;line-height:1.35}[data-ap=Dark] #ferr{color:#ff8a80}#form [aria-invalid=true]{border-color:#d3372c}
