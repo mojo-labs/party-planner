@@ -64,16 +64,13 @@ dialog{overflow:auto;overscroll-behavior:contain;padding:0 16px 16px}
 @media(max-width:600px){dialog{max-height:94%;max-height:94dvh}}
 dialog>.row:first-child{position:sticky;top:0;z-index:2;background:var(--bg);padding:12px 0 8px;flex-wrap:nowrap}
 #dlg{padding:0;overflow:hidden}#dlg[open]{display:flex;flex-direction:column}#dlg>.row{padding:12px 16px 4px;flex:none}#dt{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#form{flex:1 1 auto;min-height:0;overflow:auto;overscroll-behavior:contain;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px 10px;margin:0;padding:4px 16px 0;align-content:start}
+#form{flex:1 1 auto;min-height:0;overflow:auto;overscroll-behavior:contain;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px 10px;margin:0;padding:4px 16px calc(16px + env(safe-area-inset-bottom,0px));align-content:start}
 #form[data-k=per]{grid-template-columns:minmax(0,1.7fr) minmax(0,1fr) minmax(0,1fr)}
 #form .wide{grid-column:1/-1}#form .fl{gap:4px;align-content:start}#form .fl>span{font-size:13px}#form input,#form select,#form textarea{min-height:44px;padding:8px 11px}#form textarea{field-sizing:content;max-height:30vh;resize:none}
 #fw{gap:5px!important}#fw button{min-height:34px;padding:4px 9px;font-size:13.5px;border-radius:9px;line-height:1.2}#fw button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
-.foot{position:sticky;bottom:0;background:var(--bg);flex-wrap:nowrap!important;padding:8px 0 calc(12px + env(safe-area-inset-bottom,0px));margin-top:2px}.ib2{width:46px;padding:0;flex:none;font-size:17px}.duo{flex-wrap:nowrap!important}.duo button{flex:1}
+.ib2{width:46px;padding:0;flex:none;font-size:17px}.duo{flex-wrap:nowrap!important}.duo button{flex:1}
 #fdel{--r:#d3372c;color:var(--r);border-color:transparent;background:none;padding:0 10px;display:flex;align-items:center;gap:7px;flex:none;font-size:14px;font-weight:600}[data-ap=Dark] #fdel{--r:#ff7b70}
 #fdel.arm{background:#d3372c;color:#fff;animation:nudge .3s ease-out}@keyframes nudge{25%{translate:-4px}60%{translate:4px}}
 #rsec button,#rby button,#rst button{min-height:38px;padding:5px 11px;font-size:14px}
-@media(max-width:600px){dialog:not(#pv){margin-bottom:var(--kb,0px);max-height:calc(var(--vh,94dvh) - 10px)}}
-#toast{bottom:calc(74px + var(--kb,0px))}
 #ferr{color:#c0301f;font-size:14px;font-weight:500;line-height:1.35}[data-ap=Dark] #ferr{color:#ff8a80}#form [aria-invalid=true]{border-color:#d3372c}
-/* While typing on Android the page is short: give the space to the content, not the tabs */
-@media(max-width:600px) and (max-height:480px) and (orientation:portrait),(max-width:600px) and (max-height:430px) and (hover:none) and (max-aspect-ratio:3/2){#nav{display:none}#app{padding-bottom:20px}}
+#dc{width:44px;padding:0;display:grid;place-items:center;flex:none}#ferr{padding:2px 16px 6px}

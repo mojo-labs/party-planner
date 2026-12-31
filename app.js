@@ -276,16 +276,16 @@ function open(c,d){const o=c.id?get(c.id):{};if(!o)return;const k=c.k||o.kind||'
  const val=n=>esc(d?.v?.[n]??o[n]??(n==='sec'?c.sec||M.secs[0]?.id:n==='seats'?(k==='car'?'5':'2'):n==='adults'?'1':n==='kids'?'0':n==='name'?c.name||'':n==='day'?'31':'')),opt=(l,n)=>l.map(([v,t])=>`<option value="${esc(v)}" ${esc(v)===val(n)?'selected':''}>${esc(t)}</option>`).join('');
  $('form').innerHTML=f.map(([n,l])=>n==='who'?`<div class="fl wide"><span>${l}</span><div class="row" id="fw"></div><input id="f-new" maxlength="40" placeholder="Add another name" aria-label="Add another name" value="${esc(d?.nw||'')}"></div>`:`<label class="fl ${HALF[k]?.includes(n)?'':'wide'}"><span>${l}</span>${n==='sec'?`<select id="f-sec">${opt(M.secs.map(s=>[s.id,s.name]),n)}</select>`:n==='day'?`<select id="f-day">${opt([['31','Thu 31 Dec'],['1','Fri 1 Jan']],n)}</select>`:n==='rsvp'?`<select id="f-rsvp">${opt([['','To confirm'],['yes','Coming'],['no','Not coming']],n)}</select>`:n==='by'?`<select id="f-by" required>${opt([['','Choose'],...M.people.map(p=>[p,p])],n)}</select>`:n==='note'?`<textarea id="f-note" rows="${k==='memo'?5:k==='info'||k==='per'?2:1}" maxlength="400">${val(n)}</textarea>`:`<input id="f-${n}" enterkeyhint="done" value="${val(n)}" ${n==='name'?`required maxlength="${k==='conf'?40:120}" ${k==='car'?'list="pp"':''}`:n==='amt'?'type="number" inputmode="decimal" min="0.01" step="0.01" required':n==='adults'||n==='kids'?'type="number" inputmode="numeric" min="0" max="30"':n==='seats'?'type="number" inputmode="numeric" min="1" max="60"':n==='time'?'type="time"':''}>`}</label>`).join('')+(k==='car'?`<datalist id="pp">${M.people.map(p=>`<option value="${esc(p)}">`).join('')}</datalist>`:'')
  +(c.id&&k==='per'?`<div class="row wide duo"><button type="button" id="fli" data-a="pl" data-v="${esc(o.name)}">Open checklist</button><button type="button" id="fwa" data-a="wa" data-v="${esc(o.name)}">Copy list</button></div>`:'')
- +`<p id="ferr" class="wide" role="alert" hidden></p><div class="row wide foot">${c.id&&['item','sec','song','info','photo','memo','room'].includes(k)?'<button type="button" class="ib2" id="fup" data-a="mv" data-v="-1" aria-label="Move up">↑</button><button type="button" class="ib2" id="fdn" data-a="mv" data-v="1" aria-label="Move down">↓</button>':''}<button class="go sp" id="fsave">Save</button></div>`;
+ +(c.id&&['item','sec','song','info','photo','memo','room'].includes(k)?'<div class="row wide"><button type="button" class="ib2" id="fup" data-a="mv" data-v="-1" aria-label="Move up">↑</button><button type="button" class="ib2" id="fdn" data-a="mv" data-v="1" aria-label="Move down">↓</button></div>':'');$('ferr').hidden=true;
  $('form').dataset.k=k;disarm();$('fdel').hidden=!c.id||k==='bud'||k==='conf';$('form').scrollTop=0;
  chips();if(!$('dlg').open)$('dlg').showModal();if(!c.id&&!c.name)$('f-name')?.focus()}
 $('form').addEventListener('submit',e=>{e.preventDefault();const k=cur.k,o=cur.id?get(cur.id):null,f={};
  for(const[n]of S[k].slice(1))if(n==='who')f.who=[...new Set([...pick,...sw($('f-new').value)])];else f[n]=$('f-'+n).value.trim();
  if(k==='bud')f.name='Budget';
- // Say what's wrong inside the sheet, above Save, where a phone keyboard can't hide it
- const no=(m,id)=>{$('ferr').textContent=m;$('ferr').hidden=false;$('ferr').scrollIntoView({block:'nearest'});const e=id&&$('f-'+id);if(e){e.setAttribute('aria-invalid','true');e.focus({preventScroll:true});e.addEventListener('input',()=>{e.removeAttribute('aria-invalid');$('ferr')&&($('ferr').hidden=true)},{once:true})}};
+ // Say what's wrong at the top of the sheet, under Save
+ const no=(m,id)=>{$('ferr').textContent=m;$('ferr').hidden=false;const e=id&&$('f-'+id);if(e){e.setAttribute('aria-invalid','true');e.focus({preventScroll:true});e.addEventListener('input',()=>{e.removeAttribute('aria-invalid');$('ferr')&&($('ferr').hidden=true)},{once:true})}};
  $('ferr').hidden=true;
- if(!f.name)return no('Enter a '+S[k][1][1].toLowerCase().replace(/^title.*/,'title')+' first.','name');
+ if(!f.name)return no('Fill in "'+S[k][1][1]+'" first.','name');
  if(k==='item'&&!f.sec)return no('Add a section first.');
  if(k==='exp'&&!(/^\d+(\.\d{1,2})?$/.test(f.amt=f.amt.replace(',','.'))&&+f.amt>0))return no('Enter the amount, such as 120 or 120.50.','amt');
  if(k==='exp'&&!f.by)return no('Choose who paid.','by');
@@ -297,12 +297,6 @@ $('form').addEventListener('submit',e=>{e.preventDefault();const k=cur.k,o=cur.i
  const fresh=!o&&(k==='per'?'p-'+f.name:'e-'+Object.keys(ch)[0]);$('dlg').close();patch(ch,o?'Saved':k==='per'?f.name+' added':'Added');
  // Bring a new row into view, so it's clear that it was added
  const nr=fresh&&$(fresh);if(nr){const r=nr.getBoundingClientRect();if(r.top<70||r.bottom>innerHeight-90)nr.scrollIntoView({block:'center'});play(nr.closest('.li')||nr,'new')}});
-// iPhones slide the keyboard over the page without resizing it. Keep sheets and
-// messages above it, so Save is never covered. Android shrinks the page itself
-// (interactive-widget in the viewport tag), so it needs none of this.
-const vv=window.visualViewport,fitKb=()=>{const r=document.documentElement,kb=Math.max(0,Math.round(r.clientHeight-vv.height-vv.offsetTop));r.style.setProperty('--kb',(kb>60?kb:0)+'px');r.style.setProperty('--vh',Math.round(vv.height)+'px')};
-const iOS=/iP(hone|ad|od)/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
-if(vv&&iOS){vv.addEventListener('resize',fitKb);vv.addEventListener('scroll',fitKb);fitKb()}
 let cur0={};$('dlg').addEventListener('close',()=>{cur=null;disarm()});
 const sibs=()=>cur.k==='item'?M.secs.find(s=>s.id===get(cur.id).sec)?.items||[]:cur.k==='sec'?M.secs:M[cur.k];
 const lineW=(i,w)=>`${i.done?'✅':'▫️'} ${i.name}${i.note?' ('+i.note+')':''}${w?' - '+(i.who.join(', ')||'?'):''}`;
