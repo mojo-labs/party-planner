@@ -128,6 +128,18 @@ async function addPhotos(files){if(!ready)return toast('Not synced yet. Try agai
   catch(e){if(e.status===409){full=true;URL.revokeObjectURL(u);break}bad++}URL.revokeObjectURL(u)}
  upl='';draw();toast([ok?pl(ok,'photo')+' added':'',bad?pl(bad,'photo')+' could not be added':'',full?'The limit is 60 photos':''].filter(Boolean).join('. '))}
 $('phf').addEventListener('change',e=>{const l=[...e.target.files];e.target.value='';if(l.length)addPhotos(l)});
+// Link preview picture: up to five photos in a grid. Redrawn when they change,
+// by whichever phone notices first. Any failure is silent and retried next visit.
+let coverSig=null;
+async function cover(){if(!ready)return;const l=M.photo.slice(0,5),sig=l.map(p=>p.id).join('.');if(sig===coverSig)return;coverSig=sig;
+ try{if((await api(null,'cover?info=1')).sig===sig)return;if(!sig)return await api({sig:''},'cover');
+  const W=1200,H=630,G=8,c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,W,H);
+  const h=(W-G)/2,v=(H-G)/2,q=(h-G)/2,R={1:[[0,0,W,H]],2:[[0,0,h,H],[h+G,0,h,H]],3:[[0,0,h,H],[h+G,0,h,v],[h+G,v+G,h,v]],4:[[0,0,h,v],[h+G,0,h,v],[0,v+G,h,v],[h+G,v+G,h,v]],5:[[0,0,h,H],[h+G,0,q,v],[h+q+2*G,0,q,v],[h+G,v+G,q,v],[h+q+2*G,v+G,q,v]]}[l.length];
+  for(const[i,p]of l.entries()){const r=await fetch(`/api/photo?id=${encodeURIComponent(p.id)}&s=f`,{headers:{'x-party-key':key}});if(!r.ok)throw new Error('photo');const u=URL.createObjectURL(await r.blob()),im=new Image();im.src=u;await im.decode();
+   const[X,Y,w,t]=R[i],s=Math.max(w/im.naturalWidth,t/im.naturalHeight),sw=w/s,st=t/s;x.drawImage(im,(im.naturalWidth-sw)/2,(im.naturalHeight-st)/2,sw,st,X,Y,w,t);URL.revokeObjectURL(u)}
+  let img;for(const k of[.8,.68,.55,.42,.3]){img=c.toDataURL('image/jpeg',k).split(',')[1];if(img.length<=380000)break}
+  await api({sig,img},'cover')}
+ catch(e){console.warn('preview picture',e)}}
 let pvi=0;const pvName=()=>{const p=M.photo[pvi];$('pvn').textContent=p?`${p.name} (${pvi+1} of ${M.photo.length})`:''};
 function pvOpen(i){pvi=i;$('pvs').innerHTML=M.photo.map(p=>`<div>${pic(p,'f')}</div>`).join('');if(!$('pv').open)$('pv').showModal();pvGo(i,'instant');hydrate($('pvs').children[i])}
 const pvGo=(i,b='smooth')=>{const e=$('pvs').children[i];if(e)$('pvs').scrollTo({left:e.offsetLeft-$('pvs').offsetLeft,behavior:b});pvName()};
@@ -340,7 +352,7 @@ async function flush(){
 let polling=false;
 async function poll(){
  if(polling||busy||document.hidden)return;polling=true;const g=gen;
- try{const d=await api(),t=JSON.stringify(d);if(!busy&&g===gen){ready=true;if(t!==last){const news=last!=='';last=t;rem=d;ls('fh-cache',d);shown?draw():reveal();if(news)play($('svd'),'ping')}if(Object.keys(pend).length)flush();else sync('Synced')}}
+ try{const d=await api(),t=JSON.stringify(d);if(!busy&&g===gen){ready=true;if(t!==last){const news=last!=='';last=t;rem=d;ls('fh-cache',d);shown?draw():reveal();setTimeout(cover,1500);if(news)play($('svd'),'ping')}if(Object.keys(pend).length)flush();else sync('Synced')}}
  catch(e){why(e);useSaved()}
  polling=false}
 db=true;if(navigator.onLine===false){useSaved();sync('Offline, will retry')}else setTimeout(()=>{if(!shown&&ls('fh-cache'))useSaved()},5000);poll();if('serviceWorker'in navigator)navigator.serviceWorker.register('/sw.js').catch(()=>{});setInterval(poll,3000);document.addEventListener('visibilitychange',poll);addEventListener('online',poll);

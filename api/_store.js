@@ -1,5 +1,6 @@
 // Shared by the functions in this folder. The underscore keeps Vercel from routing to it.
 export const HASH = 'farmhouse:items';
+export const COVER = 'farmhouse:cover';
 
 export async function redis(...cmd) {
   const url = process.env.KV_REST_API_URL || process.env.UPSTASH_REDIS_REST_URL;
