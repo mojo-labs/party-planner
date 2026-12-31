@@ -56,8 +56,10 @@ let svNow='Connecting',svAt=0,svTm;
 const sync=t=>{$('sync').textContent=t;$('sync').dataset.ok=$('setb').dataset.ok=t==='Synced';clearTimeout(svTm);
  // keep the saving colour up long enough to be seen
  svTm=setTimeout(()=>{if(t===svNow)return;svNow=t;svAt=Date.now();$('sv').dataset.s=TONE[t]||'bad';$('sv').setAttribute('aria-label','Sync status: '+t+'. Open settings');play($('svd'),'ping')},svNow==='Saving'?Math.max(0,600-(Date.now()-svAt)):0)};
-const lifted=()=>document.documentElement.toggleAttribute('data-up',scrollY>6);
-addEventListener('scroll',lifted,{passive:true});
+// Pinned bars lift while content is scrolled under them: page title, tab bar, sheet headers
+const lifted=()=>{const r=document.documentElement;r.toggleAttribute('data-up',scrollY>6);r.toggleAttribute('data-more',scrollY+innerHeight<r.scrollHeight-6)};
+addEventListener('scroll',lifted,{passive:true});addEventListener('resize',lifted);
+document.addEventListener('scroll',e=>{const d=e.target.closest?.('#dlg,#set,#rep');if(d&&(e.target===d||e.target.id==='form'))d.toggleAttribute('data-up',e.target.scrollTop>2)},{capture:true,passive:true});
 // Shared home title. Not part of the defaults above, so older backups stay valid
 const TITLE='Farmhouse 31st',home=()=>M.conf.find(c=>c.id==='conf-title')?.name||TITLE;
 const ic=n=>`<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${IC[n]}</svg>`;
@@ -147,7 +149,7 @@ function draw(){M=model();if(!shown)return drawLoading();if(ui.me&&!M.people.inc
  document.documentElement.dataset.ap=ui.ap;document.title=$('htv').textContent=home();for(const k of['Light','Dark'])$(k==='Light'?'apl':'apd').setAttribute('aria-pressed',ui.ap===k);
  for(const[k]of NAV)k===v?$('n-'+k).setAttribute('aria-current','page'):$('n-'+k).removeAttribute('aria-current');
  $('view').innerHTML=V[v]();hydrate($('view'));tickCd();const sc=document.querySelector('.scroll');if(sc)sc.scrollLeft=sx;const ids=new Set([...document.querySelectorAll('#view [id^=e-]')].map(e=>e.id));if(v!==was){scrollTo(0,0);was=v;play($('view'),'enter')}else if(seen&&ids.size-seen.size===1)for(const i of ids)if(!seen.has(i))play($(i).closest('.li'),'new');seen=ids;
- if(foc&&document.activeElement?.id!==foc){const e=$(foc);e?.focus({preventScroll:true});if(sel!=null&&e)e.setSelectionRange(sel,sel)}ls('fh-ui4',{...ui,q:''})}
+ if(foc&&document.activeElement?.id!==foc){const e=$(foc);e?.focus({preventScroll:true});if(sel!=null&&e)e.setSelectionRange(sel,sel)}ls('fh-ui4',{...ui,q:''});lifted()}
 function drawLoading(){const v=here();document.documentElement.dataset.ap=ui.ap;for(const k of['Light','Dark'])$(k==='Light'?'apl':'apd').setAttribute('aria-pressed',ui.ap===k);
  for(const[k]of NAV)k===v?$('n-'+k).setAttribute('aria-current','page'):$('n-'+k).removeAttribute('aria-current');
  $('htv').textContent='Loading';$('view').setAttribute('aria-busy','true');$('view').innerHTML=v==='countdown'?V[v]():skeleton(v);tickCd()}
@@ -277,8 +279,8 @@ function open(c,d){const o=c.id?get(c.id):{};if(!o)return;const k=c.k||o.kind||'
  $('form').innerHTML=f.map(([n,l])=>n==='who'?`<div class="fl wide"><span>${l}</span><div class="row" id="fw"></div><input id="f-new" maxlength="40" placeholder="Add another name" aria-label="Add another name" value="${esc(d?.nw||'')}"></div>`:`<label class="fl ${HALF[k]?.includes(n)?'':'wide'}"><span>${l}</span>${n==='sec'?`<select id="f-sec">${opt(M.secs.map(s=>[s.id,s.name]),n)}</select>`:n==='day'?`<select id="f-day">${opt([['31','Thu 31 Dec'],['1','Fri 1 Jan']],n)}</select>`:n==='rsvp'?`<select id="f-rsvp">${opt([['','To confirm'],['yes','Coming'],['no','Not coming']],n)}</select>`:n==='by'?`<select id="f-by" required>${opt([['','Choose'],...M.people.map(p=>[p,p])],n)}</select>`:n==='note'?`<textarea id="f-note" rows="${k==='memo'?5:k==='info'||k==='per'?2:1}" maxlength="400">${val(n)}</textarea>`:`<input id="f-${n}" enterkeyhint="done" value="${val(n)}" ${n==='name'?`required maxlength="${k==='conf'?40:120}" ${k==='car'?'list="pp"':''}`:n==='amt'?'type="number" inputmode="decimal" min="0.01" step="0.01" required':n==='adults'||n==='kids'?'type="number" inputmode="numeric" min="0" max="30"':n==='seats'?'type="number" inputmode="numeric" min="1" max="60"':n==='time'?'type="time"':''}>`}</label>`).join('')+(k==='car'?`<datalist id="pp">${M.people.map(p=>`<option value="${esc(p)}">`).join('')}</datalist>`:'')
  +(c.id&&k==='per'?`<div class="row wide duo"><button type="button" id="fli" data-a="pl" data-v="${esc(o.name)}">Open checklist</button><button type="button" id="fwa" data-a="wa" data-v="${esc(o.name)}">Copy list</button></div>`:'')
  +(c.id&&['item','sec','song','info','photo','memo','room'].includes(k)?'<div class="row wide"><button type="button" class="ib2" id="fup" data-a="mv" data-v="-1" aria-label="Move up">↑</button><button type="button" class="ib2" id="fdn" data-a="mv" data-v="1" aria-label="Move down">↓</button></div>':'');$('ferr').hidden=true;
- $('form').dataset.k=k;disarm();$('fdel').hidden=!c.id||k==='bud'||k==='conf';$('form').scrollTop=0;
- chips();if(!$('dlg').open)$('dlg').showModal();if(!c.id&&!c.name)$('f-name')?.focus()}
+ $('form').dataset.k=k;disarm();$('fdel').hidden=!c.id||k==='bud'||k==='conf';
+ chips();if(!$('dlg').open)$('dlg').showModal();$('form').scrollTop=0;$('dlg').removeAttribute('data-up');if(!c.id&&!c.name)$('f-name')?.focus()}
 $('form').addEventListener('submit',e=>{e.preventDefault();const k=cur.k,o=cur.id?get(cur.id):null,f={};
  for(const[n]of S[k].slice(1))if(n==='who')f.who=[...new Set([...pick,...sw($('f-new').value)])];else f[n]=$('f-'+n).value.trim();
  if(k==='bud')f.name='Budget';

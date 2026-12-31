@@ -62,8 +62,8 @@ form{display:grid;gap:10px;margin-top:8px}.fl{display:grid;gap:6px}.fl>span{font
 /* Bottom sheets: heading and Save stay put, only the fields scroll */
 dialog{overflow:auto;overscroll-behavior:contain;padding:0 16px 16px}
 @media(max-width:600px){dialog{max-height:94%;max-height:94dvh}}
-dialog>.row:first-child{position:sticky;top:0;z-index:2;background:var(--bg);padding:12px 0 8px;flex-wrap:nowrap}
-#dlg{padding:0;overflow:hidden}#dlg[open]{display:flex;flex-direction:column}#dlg>.row{padding:12px 16px 4px;flex:none}#dt{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+dialog>.row:first-child{position:sticky;top:0;z-index:2;background:var(--bg);margin:0 -16px;padding:12px 16px 8px;flex-wrap:nowrap}
+#dlg{padding:0;overflow:hidden}#dlg[open]{display:flex;flex-direction:column}#dlg>.top{flex:none;position:relative;z-index:2;background:var(--bg)}#dlg .top .row{padding:12px 16px 6px;flex-wrap:nowrap}#dt{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #form{flex:1 1 auto;min-height:0;overflow:auto;overscroll-behavior:contain;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px 10px;margin:0;padding:4px 16px calc(16px + env(safe-area-inset-bottom,0px));align-content:start}
 #form[data-k=per]{grid-template-columns:minmax(0,1.7fr) minmax(0,1fr) minmax(0,1fr)}
 #form .wide{grid-column:1/-1}#form .fl{gap:4px;align-content:start}#form .fl>span{font-size:13px}#form input,#form select,#form textarea{min-height:44px;padding:8px 11px}#form textarea{field-sizing:content;max-height:30vh;resize:none}
@@ -74,3 +74,8 @@ dialog>.row:first-child{position:sticky;top:0;z-index:2;background:var(--bg);pad
 #rsec button,#rby button,#rst button{min-height:38px;padding:5px 11px;font-size:14px}
 #ferr{color:#c0301f;font-size:14px;font-weight:500;line-height:1.35}[data-ap=Dark] #ferr{color:#ff8a80}#form [aria-invalid=true]{border-color:#d3372c}
 #dc{width:44px;padding:0;display:grid;place-items:center;flex:none}#ferr{padding:2px 16px 6px}
+/* Same lift as the page title, for sheet headers and the tab bar */
+#dlg>.top,#set>.row:first-child,#rep>.row:first-child,#nav{transition:box-shadow .2s,background-color .2s}
+dialog[data-up]>.top,dialog[data-up]>.row:first-child{box-shadow:0 1px 0 var(--line),0 8px 18px -8px #0000002e}
+[data-ap=Dark] dialog[data-up]>.top,[data-ap=Dark] dialog[data-up]>.row:first-child{background:var(--soft);box-shadow:0 1px 0 var(--line),0 10px 20px -8px #000}
+@media(max-width:899px){[data-more] #nav{box-shadow:0 -6px 18px -4px #00000029}[data-ap=Dark][data-more] #nav{background:var(--soft);box-shadow:0 -10px 20px -8px #000}}
