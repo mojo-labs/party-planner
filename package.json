@@ -1,1 +1,11 @@
-{"name":"party-planner","private":true,"type":"module"}
+{
+  "name": "party-planner",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "sharp": "0.35.6"
+  },
+  "engines": {
+    "node": "22.x"
+  }
+}

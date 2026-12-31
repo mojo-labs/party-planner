@@ -28,4 +28,4 @@ Shrunk to JPEG on the phone, then stored in Redis by `api/photo.js` (60 max). Ca
 
 ## Link previews
 
-`vercel.json` sends preview bots (WhatsApp and similar) to `api/preview.js`, which returns the live home title and a picture: a grid of the first five venue photos (`api/cover.js`, drawn by an open phone), or `preview.jpg` when there are none.
+`vercel.json` sends preview bots (WhatsApp and similar) to `api/preview.js`, which returns the live home title and a picture: a grid of the first five venue photos (`api/cover.js`, made on the server with sharp), or `preview.jpg` when there are none.

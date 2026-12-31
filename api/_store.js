@@ -1,6 +1,5 @@
 // Shared by the functions in this folder. The underscore keeps Vercel from routing to it.
 export const HASH = 'farmhouse:items';
-export const COVER = 'farmhouse:cover';
 
 export async function redis(...cmd) {
   const url = process.env.KV_REST_API_URL || process.env.UPSTASH_REDIS_REST_URL;
@@ -26,4 +25,12 @@ export function unpack(flat) {
     (out[id] ??= {})[key] = JSON.parse(flat[i + 1]);
   }
   return out;
+}
+
+// Ids of the venue photos that are still in the app, in gallery order
+export async function venuePhotos() {
+  return Object.entries(unpack(await redis('HGETALL', HASH)))
+    .filter(([id, r]) => r.kind === 'photo' && r.name && !r.del && /^ph[a-z0-9]{6,30}$/.test(id))
+    .sort(([a, x], [b, y]) => (x.ord ?? 999) - (y.ord ?? 999) || (a < b ? -1 : 1))
+    .map(([id]) => id);
 }

@@ -1,6 +1,7 @@
 // What WhatsApp, iMessage, Slack and similar see when someone shares the link.
 // They don't run the app, so vercel.json sends them here for the live title.
-import { redis, HASH, COVER } from './_store.js';
+import { createHash } from 'node:crypto';
+import { redis, venuePhotos, HASH } from './_store.js';
 
 const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
 
@@ -9,12 +10,12 @@ export default async function handler(req, res) {
   // With an invite key set, the title stays private too
   if (!process.env.PARTY_KEY) {
     try {
-      const [[name, del], sig] = await Promise.race([
-        Promise.all([redis('HMGET', HASH, 'conf-title|name', 'conf-title|del'), redis('HGET', COVER, 'sig')]),
+      const [[name, del], photos] = await Promise.race([
+        Promise.all([redis('HMGET', HASH, 'conf-title|name', 'conf-title|del'), venuePhotos()]),
         new Promise((_, no) => setTimeout(() => no(new Error('slow')), 2500)),
       ]);
       title = (name && del !== 'true' && JSON.parse(name)) || 'Farmhouse 31st';
-      if (sig) image = `/api/cover?v=${encodeURIComponent(sig.slice(-60))}`;
+      if (photos.length) image = `/api/cover?v=${createHash('sha1').update(photos.slice(0, 5).join()).digest('hex').slice(0, 12)}`;
     } catch (e) { console.error(e); }
   }
   const t = esc(title), d = 'Checklist, guests, venue, expenses and timeline.', host = esc(req.headers['x-forwarded-host'] || req.headers.host || '');
