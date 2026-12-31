@@ -298,9 +298,11 @@ $('form').addEventListener('submit',e=>{e.preventDefault();const k=cur.k,o=cur.i
  // Bring a new row into view, so it's clear that it was added
  const nr=fresh&&$(fresh);if(nr){const r=nr.getBoundingClientRect();if(r.top<70||r.bottom>innerHeight-90)nr.scrollIntoView({block:'center'});play(nr.closest('.li')||nr,'new')}});
 // iPhones slide the keyboard over the page without resizing it. Keep sheets and
-// messages above it, so Save is never covered.
+// messages above it, so Save is never covered. Android shrinks the page itself
+// (interactive-widget in the viewport tag), so it needs none of this.
 const vv=window.visualViewport,fitKb=()=>{const r=document.documentElement,kb=Math.max(0,Math.round(r.clientHeight-vv.height-vv.offsetTop));r.style.setProperty('--kb',(kb>60?kb:0)+'px');r.style.setProperty('--vh',Math.round(vv.height)+'px')};
-if(vv){vv.addEventListener('resize',fitKb);vv.addEventListener('scroll',fitKb);fitKb()}
+const iOS=/iP(hone|ad|od)/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+if(vv&&iOS){vv.addEventListener('resize',fitKb);vv.addEventListener('scroll',fitKb);fitKb()}
 let cur0={};$('dlg').addEventListener('close',()=>{cur=null;disarm()});
 const sibs=()=>cur.k==='item'?M.secs.find(s=>s.id===get(cur.id).sec)?.items||[]:cur.k==='sec'?M.secs:M[cur.k];
 const lineW=(i,w)=>`${i.done?'✅':'▫️'} ${i.name}${i.note?' ('+i.note+')':''}${w?' - '+(i.who.join(', ')||'?'):''}`;
